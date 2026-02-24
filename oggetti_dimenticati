@@ -1,0 +1,291 @@
+<div id="modulo-oggetti_dimenticati" style="display:none; padding:20px;">
+    <div class="modulo-layout">
+      
+      <div class="form-lato">
+        <h2>🔍 Oggetti Dimenticati</h2>
+        
+        <div id="box-alerts-oggetti" style="display:none; background:#fff3cd; color:#856404; padding:10px; border-radius:5px; border:1px solid #ffeeba; margin-bottom:15px; font-size:0.9em;"></div>
+
+        <div style="display:flex; gap:10px; margin-bottom: 10px;">
+            <div style="flex:1">
+                <label style="margin-top:0;">Data Odierna:</label>
+                <input type="date" id="obj-data-ins" readonly style="background:#e9ecef; border:1px solid #ced4da; font-weight:bold;">
+            </div>
+            <div style="flex:2">
+                <label style="margin-top:0;">ID Univoco:</label>
+                <input type="text" id="obj-id-preview" placeholder="Generato al salvataggio..." disabled 
+                       style="background:#e9ecef; font-style:italic; border:1px solid #ced4da;">
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1">
+                <label>N° Camera / Luogo:</label>
+                <input type="text" id="obj-camera" placeholder="Es. 204">
+            </div>
+            <div style="flex:2">
+                <label>Nominativo Ospite:</label>
+                <input type="text" id="obj-ospite" placeholder="Cognome Nome">
+            </div>
+        </div>
+
+        <label>Descrizione Oggetto:</label>
+        <textarea id="obj-descrizione" rows="2" placeholder="Dettagli precisi (Marca, Colore, Modello)..." style="resize:vertical;"></textarea>
+
+        <label>Note Operatore:</label>
+        <textarea id="obj-note" rows="2" placeholder="Chi lo ha trovato? Dove era esattamente?" style="resize:vertical;"></textarea>
+
+        <label>Stato Iniziale:</label>
+        <select id="obj-stato" style="padding:12px; font-size:1em;">
+            <option value="Depositato">📦 Depositato (In Attesa)</option>
+            <option value="PC1">🖥️ PC1 (Postazione/Ufficio)</option>
+            <option value="In Spedizione">🚚 In Spedizione</option>
+            <option value="Restituito">✅ Restituito al Cliente</option>
+        </select>
+
+        <button id="btn-salva-oggetti" class="btn-save" onclick="salvaOggettoDimenticato()">REGISTRA OGGETTO</button>
+        <button class="btn-home" onclick="vaiAllaHome()">🏠 TORNA ALLA HOME</button>
+      </div>
+
+      <div class="lista-lato">
+        <div class="header-modulo">
+            <h4 class="titolo-modulo"><span class="icona-modulo">📦</span> Archivio</h4>
+            <div class="pulsanti-modulo">
+                <button onclick="caricaOggettiDimenticati()" title="Ricarica">🔄</button>
+            </div>
+        </div>
+        
+        <input type="text" id="cerca-oggetti" onkeyup="filtraOggetti()" placeholder="🔎 Cerca ID, Ospite, Oggetto..." 
+               style="width:100%; padding:10px; border:1px solid #c5a059; border-radius:5px; margin-bottom:10px;">
+        
+        <div class="data-sottotitolo">Oggetti in giacenza (ultimi 12 mesi)</div>
+        <div id="lista-oggetti-storico" style="overflow-y:auto; max-height: 55vh;"></div>
+      </div>
+    </div>
+</div>
+
+<div id="modal-gestione-oggetto" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div style="background:white; padding:25px; border-radius:10px; width:450px; max-height:85vh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,0.3); position:relative;">
+        <span onclick="chiudiModaleOggetti()" style="position:absolute; top:10px; right:15px; font-size:1.5em; cursor:pointer; color:#999;">&times;</span>
+        
+        <h3 style="color:#003366; margin-top:0; border-bottom:2px solid #c5a059; padding-bottom:10px;">Gestione Oggetto</h3>
+        
+        <div id="modale-info-id" style="background:#eee; padding:8px; text-align:center; font-weight:bold; font-family:monospace; margin-bottom:15px; color:#003366; border:1px dashed #999;"></div>
+        
+        <label>Cronologia Eventi:</label>
+        <div id="modale-storia-note" style="background:#f9f9f9; border:1px solid #eee; padding:10px; max-height:100px; overflow-y:auto; margin-bottom:15px; font-size:0.9em; border-radius:4px;">
+            </div>
+
+        <label>Aggiorna Stato:</label>
+        <select id="modale-nuovo-stato" style="width:100%; padding:10px; margin-bottom:15px; border:1px solid #ccc; border-radius:5px;">
+            <option value="Depositato">📦 Depositato</option>
+            <option value="In Spedizione">🚚 In Spedizione</option>
+            <option value="Restituito">✅ Restituito</option>
+            <option value="Smaltito">🗑️ Smaltito</option>
+        </select>
+        
+        <label>Nuova Azione / Nota:</label>
+        <input type="text" id="modale-nuova-nota" placeholder="Es. Avviata spedizione..." style="width:100%; padding:10px; margin-bottom:20px;">
+
+        <div style="display:flex; gap:10px;">
+            <button id="btn-update-obj" onclick="eseguiAggiornamentoStato()" style="flex:1; background:#003366; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer; font-weight:bold;">💾 SALVA NOTA</button>
+            <button onclick="eseguiStampaDaModale()" style="flex:1; background:#6c757d; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer;">🖨️ PDF</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var listaOggettiGlobale = []; 
+    var oggettoCorrente = null;
+
+    setTimeout(function() {
+       var oggi = new Date();
+       var el = document.getElementById('obj-data-ins');
+       if(el) el.valueAsDate = oggi;
+    }, 500);
+
+    // --- CARICAMENTO ---
+    window.caricaOggettiDimenticati = function() {
+        var area = document.getElementById('lista-oggetti-storico'); 
+        var boxAlert = document.getElementById('box-alerts-oggetti');
+        if(!area) return;
+        
+        area.innerHTML = "<div style='text-align:center; padding:20px; color:#666;'>⏳ Ricerca archivio annuale...</div>";
+        
+        google.script.run.withSuccessHandler(function(res) {
+            listaOggettiGlobale = res.lista;
+            var alerts = res.alerts;
+            
+            // Alerts
+            if (boxAlert) {
+                if (alerts && alerts.length > 0) {
+                    boxAlert.style.display = 'block';
+                    boxAlert.innerHTML = alerts.join("<br><hr style='margin:5px 0; border:0; border-top:1px solid #ffeeba;'>");
+                } else { boxAlert.style.display = 'none'; }
+            }
+            
+            renderizzaLista(listaOggettiGlobale);
+            
+        }).getListaOggettiDimenticati();
+    }
+
+    // --- RENDERIZZA LISTA (Separata per la ricerca) ---
+    function renderizzaLista(lista) {
+        var area = document.getElementById('lista-oggetti-storico');
+        area.innerHTML = "";
+        
+        if(!lista || lista.length === 0) { 
+            area.innerHTML = "<div style='text-align:center; margin-top:20px; color:#999'>Nessun oggetto trovato.</div>"; 
+            return; 
+        }
+        
+        lista.forEach((r, i) => {
+            var icona = "📦";
+            var stileBordo = "#c5a059";
+            if(r.stato === "Restituito") { icona = "✅"; stileBordo = "#28a745"; }
+            else if(r.stato === "Smaltito") { icona = "🗑️"; stileBordo = "#dc3545"; }
+            else if(r.stato === "In Spedizione") { icona = "🚚"; stileBordo = "#17a2b8"; }
+            
+            var dataClean = r.data_ins ? String(r.data_ins).substring(0,10) : "--";
+            var idShow = r.id_box || "ID ERRATO";
+
+            // Aggiungiamo attributi data- per la ricerca
+            area.innerHTML += `
+            <div class="item-oggetto" 
+                 data-search="${idShow.toLowerCase()} ${r.ospite.toLowerCase()} ${r.descrizione.toLowerCase()}"
+                 onclick="apriModaleGestione(${i})" 
+                 style="padding:12px; border-bottom:1px solid #eee; margin-bottom:8px; background: #fff; border-left: 4px solid ${stileBordo}; cursor:pointer;"
+                 title="Clicca per gestire">
+                <div style="display:flex; justify-content:space-between; font-weight:bold; color:#003366;">
+                    <span style="font-size:0.9em; font-family:monospace;">${idShow}</span>
+                    <span style="font-size:0.8em; color:#666;">${dataClean}</span>
+                </div>
+                <div style="margin:5px 0; font-size:1.1em; color:#333;">${icona} ${r.descrizione}</div>
+                <div style="font-size:0.85em; color:#555; display:flex; justify-content:space-between;">
+                    <span>👤 ${r.ospite} (Cam. ${r.camera})</span>
+                    <span style="font-weight:bold; color:#003366">${r.stato}</span>
+                </div>
+            </div>`;
+        });
+    }
+
+    // --- FUNZIONE DI RICERCA FRONTEND ---
+    function filtraOggetti() {
+        var input = document.getElementById('cerca-oggetti').value.toLowerCase();
+        var items = document.getElementsByClassName('item-oggetto');
+        
+        for (var i = 0; i < items.length; i++) {
+            var searchData = items[i].getAttribute('data-search');
+            if (searchData.includes(input)) {
+                items[i].style.display = "";
+            } else {
+                items[i].style.display = "none";
+            }
+        }
+    }
+
+    function salvaOggettoDimenticato() {
+        var btn = document.getElementById('btn-salva-oggetti');
+        var p = {
+            camera: document.getElementById('obj-camera').value,
+            ospite: document.getElementById('obj-ospite').value,
+            desc: document.getElementById('obj-descrizione').value,
+            note: document.getElementById('obj-note').value,
+            stato: document.getElementById('obj-stato').value
+        };
+
+        if (!p.camera || !p.ospite || !p.desc) { alert("⚠️ Dati incompleti!"); return; }
+        setFeedbackPulsante(btn, 'loading', 'Salvataggio...');
+
+        google.script.run.withSuccessHandler(function(msg) {
+            setFeedbackPulsante(btn, 'success', 'Salvato!');
+            pulisciCampiOggetti();
+            caricaOggettiDimenticati();
+        }).registraOggettoSuFoglio(p);
+    }
+
+    function pulisciCampiOggetti() {
+        if(document.getElementById('obj-camera')) {
+            document.getElementById('obj-camera').value = "";
+            document.getElementById('obj-ospite').value = "";
+            document.getElementById('obj-descrizione').value = "";
+            document.getElementById('obj-note').value = "";
+            document.getElementById('obj-stato').selectedIndex = 0;
+            document.getElementById('cerca-oggetti').value = ""; // Resetta ricerca
+        }
+    }
+
+    // --- MODALE CON CRONOLOGIA ---
+    function apriModaleGestione(indice) {
+        // Cerca l'oggetto nella lista globale usando l'ID o l'indice, ma attenzione ai filtri
+        // Usiamo l'indice della lista globale, non filtrata
+        var obj = listaOggettiGlobale[indice]; 
+        if(!obj) return;
+        
+        oggettoCorrente = obj; 
+        document.getElementById('modale-info-id').innerText = obj.id_box;
+        document.getElementById('modale-nuovo-stato').value = obj.stato; 
+        document.getElementById('modale-nuova-nota').value = ""; 
+
+        // PARSING CRONOLOGIA NOTE
+        // Le note nel DB sono tipo: "Nota Iniziale | [20/02: Nota2] | [21/02: Nota3]"
+        var containerNote = document.getElementById('modale-storia-note');
+        var noteRaw = obj.note || "Nessuna nota.";
+        var noteSplit = noteRaw.split("|"); // Dividiamo per il separatore
+        
+        var htmlStoria = '<ul style="padding-left:20px; margin:0;">';
+        noteSplit.forEach(n => {
+            n = n.trim();
+            if(n) {
+                // Se è una nota data tipo [dd/mm...] la mettiamo in grassetto leggero
+                if(n.startsWith("[")) {
+                     htmlStoria += `<li style="margin-bottom:5px; color:#003366;">${n}</li>`;
+                } else {
+                     htmlStoria += `<li style="margin-bottom:5px; color:#555;">${n}</li>`;
+                }
+            }
+        });
+        htmlStoria += '</ul>';
+        containerNote.innerHTML = htmlStoria;
+        
+        document.getElementById('modal-gestione-oggetto').style.display = "flex";
+    }
+
+    function chiudiModaleOggetti() { document.getElementById('modal-gestione-oggetto').style.display = "none"; }
+
+    function eseguiAggiornamentoStato() {
+        if(!oggettoCorrente) return;
+        var btn = document.getElementById('btn-update-obj');
+        var nuovoStato = document.getElementById('modale-nuovo-stato').value;
+        var nota = document.getElementById('modale-nuova-nota').value;
+        setFeedbackPulsante(btn, 'loading', '...');
+        google.script.run.withSuccessHandler(function() {
+            setFeedbackPulsante(btn, 'success', 'OK');
+            setTimeout(function() { chiudiModaleOggetti(); caricaOggettiDimenticati(); setFeedbackPulsante(btn,'reset');}, 1000);
+        }).aggiornaStatoOggetto(oggettoCorrente.id_box, nuovoStato, nota);
+    }
+
+    function eseguiStampaDaModale() {
+        if(!oggettoCorrente) return;
+        var obj = oggettoCorrente;
+        var w = window.open('', '', 'height=600,width=500');
+        var html = `<html><head><title>L&F: ${obj.id_box}</title><style>
+            body { font-family: 'Arial', sans-serif; padding: 30px; text-align: left; color: #000; } 
+            .header { font-size: 1.1em; font-weight: bold; margin-bottom: 20px; line-height: 1.4; } 
+            .id-box { font-size: 1.4em; font-weight: bold; margin: 20px 0; font-family: 'Courier New', monospace; letter-spacing: 1px; } 
+            .row { margin-bottom: 15px; font-size: 1em; } .label { font-weight: bold; }
+            .desc { margin-top: 5px; margin-bottom: 30px; border-left: 2px solid #000; padding-left: 10px; font-style: italic;}
+            .footer-box { border-top: 2px dashed #000; margin-top: 40px; padding-top: 10px; font-weight: bold; }
+        </style></head><body>
+            <div class="header">HOTEL MINERVA AREZZO<br>LOST & FOUND</div>
+            <div class="id-box">${obj.id_box}</div>
+            <div class="row"><span class="label">Data Ritrovamento:</span> ${obj.data_ins}</div>
+            <div class="row"><span class="label">Camera/Luogo:</span> ${obj.camera}</div>
+            <div class="row"><span class="label">Ospite:</span> ${obj.ospite}</div>
+            <div class="row"><span class="label">Descrizione:</span></div><div class="desc">${obj.descrizione}</div>
+            <div class="footer-box">DA SMALTIRE DOPO IL: ${obj.scad_smalt}</div>
+            <script>window.onload = function() { window.print(); window.close(); };<\/script>
+        </body></html>`;
+        w.document.write(html); w.document.close();
+    }
+</script>

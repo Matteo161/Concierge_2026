@@ -1,0 +1,467 @@
+<div id="modulo-ristorante" style="display:none; padding:20px;">
+    <div class="modulo-layout">
+      
+      <div class="form-lato" style="position:relative;">
+        <h2 id="titolo-form-ristorante">🍽️ Nuova Prenotazione</h2>
+        <input type="hidden" id="rist-id-modifica" value="">
+
+        <div style="background:#f0f4f8; padding:10px; border-radius:8px; border:1px solid #d1d9e6; margin-bottom:15px;">
+            <label style="margin-top:0; color:#003366;">📅 DATA:</label>
+            <div style="display:flex; gap:5px;">
+                <input type="date" id="rist-data" onchange="caricaPrenotazioniRistorante()" style="font-weight:bold; flex:1;">
+                <button onclick="impostaDataRist(0)" style="padding:5px 10px; cursor:pointer;">Oggi</button>
+                <button onclick="impostaDataRist(1)" style="padding:5px 10px; cursor:pointer;">Domani</button>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:flex-end;">
+            <div style="flex:1">
+                <label>Turno:</label>
+                <select id="rist-turno" onchange="gestisciCambioTurno()">
+                    <option value="Pranzo">☀️ Pranzo (12:30-14:30)</option>
+                    <option value="Cena" selected>🌙 Cena (19:30-21:30)</option>
+                </select>
+            </div>
+            <div style="padding-bottom:10px;">
+                <button id="btn-lock-sales" onclick="toggleStopVendite()" title="Gestione Stop Sales" 
+                        style="background:none; border:none; font-size:1.5em; cursor:pointer;">🔓</button>
+            </div>
+            <div style="flex:1">
+                <label>Ora:</label>
+                <select id="rist-ora" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; font-weight:bold;"></select>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <div style="flex:2">
+                <label>Nominativo:</label>
+                <input type="text" id="rist-nome" placeholder="Cognome">
+            </div>
+            <div style="flex:1">
+                <label>Camera:</label>
+                <input type="number" id="rist-camera" placeholder="N°" min="100">
+                <div style="font-size:0.8em; margin-top:5px;">
+                    <input type="checkbox" id="chk-esterno" onchange="gestisciClienteEsterno()"> 
+                    <label for="chk-esterno" style="display:inline; font-weight:normal;">Cliente Esterno</label>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1">
+                <label>Telefono:</label>
+                <input type="tel" id="rist-tel" placeholder="Solo numeri" oninput="this.value = this.value.replace(/[^0-9+]/g, '')">
+            </div>
+            <div style="flex:1">
+                <label>Email:</label>
+                <input type="email" id="rist-mail" placeholder="email@dominio.it">
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1">
+                <label>PAX:</label>
+                <input type="number" id="rist-pax" value="2" min="1">
+            </div>
+            <div style="flex:1">
+                <label>Tavolo:</label>
+                <input type="text" id="rist-tavolo" placeholder="T4">
+            </div>
+        </div>
+
+        <label>Note:</label>
+        <textarea id="rist-note" rows="2" placeholder="Allergie..."></textarea>
+
+        <button id="btn-salva-rist" class="btn-save" onclick="salvaPrenotazioneRistorante(false)">REGISTRA TAVOLO</button>
+        <button id="btn-annulla-modifica" onclick="annullaModificaRistorante()" style="display:none; width:100%; padding:10px; background:#6c757d; color:white; border:none; border-radius:5px; margin-top:10px; cursor:pointer;">ANNULLA MODIFICA</button>
+        
+        <button class="btn-home" onclick="pulisciCampiRistorante(); vaiAllaHome();">🏠 TORNA ALLA HOME</button>
+      </div>
+
+      <div class="lista-lato">
+        <div class="header-modulo">
+            <h4 class="titolo-modulo"><span class="icona-modulo">🍽️</span> Libro Prenotazioni</h4>
+            <div class="pulsanti-modulo">
+                <button onclick="stampaListaRistorante()" title="Stampa PDF">🖨️</button>
+                <button onclick="caricaPrenotazioniRistorante()" title="Ricarica Lista">🔄</button>
+            </div>
+        </div>
+        <hr class="divisore-modulo">
+        <div id="rist-display-data" class="data-sottotitolo"></div>
+        
+        <div id="lista-ristorante-giorno" style="overflow-y:auto; max-height: 60vh;"></div>
+      </div>
+    </div>
+</div>
+
+<script>
+    var statoChiusuraPranzo = false;
+    var statoChiusuraCena = false;
+    var listaPrenotazioniGlobale = []; 
+
+    (function initRistorante() { pulisciCampiRistorante(); })();
+
+    // Utility formattazione data
+    function getFormatoDataSicuro(d) {
+        var yyyy = d.getFullYear();
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var dd = String(d.getDate()).padStart(2, '0');
+        return yyyy + "-" + mm + "-" + dd;
+    }
+
+    // MODIFICA: Funzione che genera dinamicamente gli orari a scatti di 15 min
+    function popolaOrariRistorante(turno) {
+        var selectOra = document.getElementById('rist-ora');
+        selectOra.innerHTML = ""; // Svuota opzioni precedenti
+        var orari = [];
+        
+        if (turno === "Pranzo") {
+            orari = ["12:30", "12:45", "13:00", "13:15", "13:30", "13:45", "14:00", "14:15", "14:30"];
+        } else {
+            orari = ["19:30", "19:45", "20:00", "20:15", "20:30", "20:45", "21:00", "21:15", "21:30"];
+        }
+        
+        orari.forEach(function(ora) {
+            var opt = document.createElement("option");
+            opt.value = ora;
+            opt.text = ora;
+            selectOra.add(opt);
+        });
+    }
+
+    window.apriRistorante = function() {
+        mostraModulo('modulo-ristorante');
+        pulisciCampiRistorante(); 
+        caricaPrenotazioniRistorante(); 
+    };
+
+    function impostaDataRist(offsetGiorni) {
+        var d = new Date(); 
+        d.setDate(d.getDate() + offsetGiorni);
+        document.getElementById('rist-data').value = getFormatoDataSicuro(d);
+        caricaPrenotazioniRistorante();
+    }
+
+    function gestisciCambioTurno() {
+        var turno = document.getElementById('rist-turno').value;
+        popolaOrariRistorante(turno); // Aggiorna la tendina degli orari
+        document.getElementById('rist-ora').value = (turno === "Pranzo") ? "12:30" : "19:30";
+        checkStatoVenditeUI(); 
+    }
+
+    function gestisciClienteEsterno() {
+        var isEsterno = document.getElementById('chk-esterno').checked;
+        var campoCam = document.getElementById('rist-camera');
+        campoCam.disabled = isEsterno;
+        if(isEsterno) { campoCam.value = ""; campoCam.placeholder = "Esterno"; campoCam.style.backgroundColor = "#eee"; }
+        else { campoCam.placeholder = "N°"; campoCam.style.backgroundColor = ""; }
+    }
+
+    function validaDatiRistorante() {
+        var turno = document.getElementById('rist-turno').value;
+        var ora = document.getElementById('rist-ora').value;
+        var mail = document.getElementById('rist-mail').value;
+        var camera = document.getElementById('rist-camera').value;
+        var isEsterno = document.getElementById('chk-esterno').checked;
+
+        // La validazione orario stretta (min < 750) non è più vitale visto che la tendina blocca errori,
+        // ma la manteniamo come doppio controllo di sicurezza sul server.
+        var [h, m] = ora.split(':').map(Number);
+        var min = h * 60 + m;
+        if (turno === "Pranzo" && (min < 750 || min > 870)) { alert("⚠️ Orario Pranzo non valido (12:30-14:30)"); return false; }
+        if (turno === "Cena" && (min < 1170 || min > 1290)) { alert("⚠️ Orario Cena non valido (19:30-21:30)"); return false; }
+        
+        if (!isEsterno) {
+            if (!/^\d{3}$/.test(camera)) { alert("⛔ ERRORE: Inserire numero camera valido (esattamente 3 cifre, es. 204) o spuntare 'Esterno'"); return false; }
+        }
+        
+        if (mail && !mail.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) { alert("⚠️ Email non valida"); return false; }
+        return true;
+    }
+
+    function salvaPrenotazioneRistorante(force) {
+        if (!validaDatiRistorante()) return; 
+        var btn = document.getElementById('btn-salva-rist');
+        var cam = document.getElementById('chk-esterno').checked ? "Esterno" : document.getElementById('rist-camera').value;
+        var idMod = document.getElementById('rist-id-modifica').value;
+        var turnoSel = document.getElementById('rist-turno').value;
+        var nomeIns = document.getElementById('rist-nome').value.trim();
+        var telIns = document.getElementById('rist-tel').value.trim();
+
+        if (!nomeIns || !document.getElementById('rist-pax').value) { alert("⚠️ Dati mancanti (Nome/Pax)"); return; }
+
+        if (!force) {
+            var duplicati = listaPrenotazioniGlobale.filter(r => {
+                if (idMod && r.id === idMod) return false; 
+                if (r.turno !== turnoSel) return false; 
+                if (r.stato === "Cancellata" || r.stato === "CHIUSO") return false;
+
+                var matchCam = (cam !== "Esterno" && r.camera === cam);
+                var matchNome = (nomeIns !== "" && r.nome.toLowerCase() === nomeIns.toLowerCase());
+                var matchTel = (telIns !== "" && r.tel === telIns);
+                
+                return matchCam || matchNome || matchTel;
+            });
+
+            if (duplicati.length > 0) {
+                var msg = "⚠️ ATTENZIONE: POSSIBILE DOPPIONE!\nTrovata prenotazione sospetta per " + turnoSel + ":\n\n";
+                duplicati.forEach(d => { msg += "👉 Ora: " + d.ora + " | " + d.nome + " | Cam: " + d.camera + "\n"; });
+                msg += "\nUn dato (Nome, Camera o Telefono) coincide. Vuoi FORZARE l'inserimento?";
+                if (!confirm(msg)) return; 
+            }
+        }
+
+        var p = {
+            id_modifica: idMod, 
+            data: document.getElementById('rist-data').value,
+            turno: turnoSel,
+            ora: document.getElementById('rist-ora').value,
+            nome: nomeIns,
+            camera: cam,
+            tel: telIns,
+            mail: document.getElementById('rist-mail').value,
+            pax: document.getElementById('rist-pax').value,
+            tavolo: document.getElementById('rist-tavolo').value,
+            note: document.getElementById('rist-note').value,
+            stato: "Attiva", forceSave: force, isStopSales: false
+        };
+
+        setFeedbackPulsante(btn, 'loading', 'Salvataggio...');
+        google.script.run.withSuccessHandler(function(res) {
+            if (res.status === "DUPLICATE") {
+                setFeedbackPulsante(btn, 'error', 'Attenzione');
+                if (confirm(res.msg + "\nProcedere?")) salvaPrenotazioneRistorante(true);
+            } else {
+                setFeedbackPulsante(btn, 'success', 'Fatto!');
+                pulisciCampiRistorante(); 
+                caricaPrenotazioniRistorante();
+            }
+        }).withFailureHandler(err => { setFeedbackPulsante(btn, 'error', 'Errore'); alert(err.message); }).registraRistorante(p);
+    }
+
+    function attivaModificaRistorante(i) {
+        var r = listaPrenotazioniGlobale[i];
+        if(r.stato === "CHIUSO" || r.stato === "Cancellata") return; 
+        
+        document.getElementById('rist-id-modifica').value = r.id;
+        document.getElementById('rist-turno').value = r.turno;
+        
+        // Prima di impostare l'ora, popolo le options giuste
+        popolaOrariRistorante(r.turno);
+        
+        // Sicurezza: se l'ora del DB non è nei quarti d'ora esatti, l'aggiungo temporaneamente
+        var selectOra = document.getElementById('rist-ora');
+        var optionExists = Array.from(selectOra.options).some(opt => opt.value === r.ora);
+        if(!optionExists) {
+            var opt = document.createElement("option");
+            opt.value = r.ora; opt.text = r.ora + " (Orario Vecchio)";
+            selectOra.add(opt);
+        }
+        
+        document.getElementById('rist-ora').value = r.ora; 
+        document.getElementById('rist-nome').value = r.nome;
+        document.getElementById('rist-tel').value = r.tel;
+        document.getElementById('rist-mail').value = r.mail;
+        document.getElementById('rist-pax').value = r.pax;
+        document.getElementById('rist-tavolo').value = r.tavolo;
+        document.getElementById('rist-note').value = r.note;
+        document.getElementById('chk-esterno').checked = (r.camera === "Esterno");
+        gestisciClienteEsterno();
+        if(r.camera !== "Esterno") document.getElementById('rist-camera').value = r.camera;
+
+        document.getElementById('titolo-form-ristorante').innerText = "✏️ Modifica Prenotazione";
+        document.getElementById('titolo-form-ristorante').style.color = "#d35400";
+        var btn = document.getElementById('btn-salva-rist');
+        btn.innerText = "💾 SALVA MODIFICHE"; btn.style.backgroundColor = "#e67e22"; 
+        document.getElementById('btn-annulla-modifica').style.display = "block";
+    }
+
+    function annullaModificaRistorante() { pulisciCampiRistorante(); }
+
+    function pulisciCampiRistorante() {
+        document.getElementById('rist-id-modifica').value = ""; 
+        document.getElementById('rist-nome').value = "";
+        document.getElementById('rist-camera').value = "";
+        document.getElementById('rist-tel').value = "";
+        document.getElementById('rist-mail').value = "";
+        document.getElementById('rist-tavolo').value = "";
+        document.getElementById('rist-note').value = "";
+        document.getElementById('rist-pax').value = "2";
+        document.getElementById('chk-esterno').checked = false;
+        gestisciClienteEsterno();
+        
+        document.getElementById('titolo-form-ristorante').innerText = "🍽️ Nuova Prenotazione";
+        document.getElementById('titolo-form-ristorante').style.color = "";
+        var btn = document.getElementById('btn-salva-rist');
+        btn.innerText = "REGISTRA TAVOLO"; btn.style.backgroundColor = ""; 
+        document.getElementById('btn-annulla-modifica').style.display = "none";
+        
+        var oggi = new Date();
+        document.getElementById('rist-data').value = getFormatoDataSicuro(oggi);
+        
+        var ore = oggi.getHours();
+        var minuti = oggi.getMinutes();
+        var isMattina = (ore < 14) || (ore === 14 && minuti <= 30);
+        
+        var turnoEl = document.getElementById('rist-turno');
+        if (isMattina) {
+            turnoEl.value = "Pranzo";
+            popolaOrariRistorante("Pranzo");
+            document.getElementById('rist-ora').value = "12:30";
+        } else {
+            turnoEl.value = "Cena";
+            popolaOrariRistorante("Cena");
+            document.getElementById('rist-ora').value = "19:30";
+        }
+
+        checkStatoVenditeUI(); 
+    }
+
+    function checkStatoVenditeUI() {
+        var turno = document.getElementById('rist-turno').value;
+        var lockBtn = document.getElementById('btn-lock-sales');
+        var saveBtn = document.getElementById('btn-salva-rist');
+        var isClosed = (turno === "Pranzo") ? statoChiusuraPranzo : statoChiusuraCena;
+        var campi = ['rist-ora', 'rist-nome', 'rist-camera', 'rist-tel', 'rist-mail', 'rist-pax', 'rist-tavolo', 'rist-note', 'chk-esterno'];
+
+        if (isClosed) {
+            lockBtn.innerText = "🔒"; lockBtn.style.color = "red";
+            saveBtn.disabled = true; saveBtn.innerText = "⛔ CHIUSO"; saveBtn.style.background = "#ccc";
+            campi.forEach(id => document.getElementById(id).disabled = true);
+        } else {
+            lockBtn.innerText = "🔓"; lockBtn.style.color = "green";
+            saveBtn.disabled = false; 
+            if(document.getElementById('rist-id-modifica').value) {
+                saveBtn.innerText = "💾 SALVA MODIFICHE"; saveBtn.style.backgroundColor = "#e67e22";
+            } else {
+                saveBtn.innerText = "REGISTRA TAVOLO"; saveBtn.style.backgroundColor = "";
+            }
+            campi.forEach(id => document.getElementById(id).disabled = false);
+            gestisciClienteEsterno(); 
+        }
+    }
+
+    function toggleStopVendite() {
+        var turno = document.getElementById('rist-turno').value;
+        var data = document.getElementById('rist-data').value;
+        var isClosed = (turno === "Pranzo") ? statoChiusuraPranzo : statoChiusuraCena;
+        if (isClosed) { alert("⚠️ Turno già chiuso."); return; }
+        if (confirm("🔒 CHIUDERE LE VENDITE per " + turno + "?")) {
+             var p = { data: data, turno: turno, ora: "00:00", nome: "Sys", pax: 0, stato: "CHIUSO", forceSave: true, isStopSales: true };
+            google.script.run.withSuccessHandler(function(){ caricaPrenotazioniRistorante(); }).registraRistorante(p);
+        }
+    }
+
+    function caricaPrenotazioniRistorante() {
+        var dataScelta = document.getElementById('rist-data').value;
+        if (!dataScelta) return; 
+        
+        var display = new Date(dataScelta).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('rist-display-data').innerText = display.charAt(0).toUpperCase() + display.slice(1);
+        
+        var area = document.getElementById('lista-ristorante-giorno');
+        area.innerHTML = "⏳ Lettura...";
+        
+        google.script.run.withSuccessHandler(function(dati) {
+            listaPrenotazioniGlobale = dati.lista; 
+            area.innerHTML = "";
+            statoChiusuraPranzo = dati.closedPranzo;
+            statoChiusuraCena = dati.closedCena;
+            checkStatoVenditeUI();
+
+            if (dati.lista.length === 0) { area.innerHTML = "<div style='text-align:center; color:#999; margin-top:20px;'>Nessuna prenotazione.</div>"; return; }
+            dati.lista.sort((a, b) => a.ora.localeCompare(b.ora));
+
+            var attive = dati.lista.filter(r => r.stato !== "Cancellata");
+            var cancellate = dati.lista.filter(r => r.stato === "Cancellata");
+
+            attive.forEach((r, i) => {
+                var coloreBordo = r.turno === "Pranzo" ? "#ffc107" : "#003366";
+                var bg = r.stato === "CHIUSO" ? "#ffebee" : "#fff"; 
+                
+                var idxGlobale = listaPrenotazioniGlobale.findIndex(g => g.id === r.id);
+                var actionClick = (r.stato === "CHIUSO") ? "" : `onclick="attivaModificaRistorante(${idxGlobale})"`;
+                
+                var htmlAzioni = (r.stato === "CHIUSO") 
+                    ? `<button onclick="cancellaRigaRist('${r.id}', true)">RIAPRI</button>` 
+                    : `<button onclick="cancellaRigaRist('${r.id}', false)">🗑️</button>`;
+                
+                var contenuto = (r.stato === "CHIUSO") ? `<b style="color:red">⛔ STOP ${r.turno}</b>` : `<span>${r.ora} - ${r.nome}</span>`;
+                var infoExtra = "";
+                if (r.tel) infoExtra += `<div>📞 ${r.tel}</div>`;
+                if (r.note) infoExtra += `<div>📝 <i>${r.note}</i></div>`;
+
+                area.innerHTML += `
+                <div ${actionClick} style="padding:10px; border-bottom:1px solid #eee; background:${bg}; border-left:4px solid ${coloreBordo}; margin-bottom:5px; cursor:pointer;" title="Clicca per modificare">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:1.1em;">
+                        ${contenuto} <span style="background:#eee; padding:2px 8px; border-radius:4px; font-size:0.9em;">${r.pax} Pax</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-top:5px; color:#444;">
+                        <span>Cam: <b>${r.camera}</b> | Tav: <b>${r.tavolo || '-'}</b></span>
+                    </div>
+                    <div style="font-size:0.9em; color:#666; margin-top:5px; border-top:1px dashed #eee; padding-top:3px;">${infoExtra}</div>
+                    <div style="text-align:right; margin-top:5px;" onclick="event.stopPropagation()">${htmlAzioni}</div>
+                </div>`;
+            });
+
+            if(cancellate.length > 0) {
+                area.innerHTML += `<div style="margin-top:20px; margin-bottom:10px; font-weight:bold; color:#999; text-transform:uppercase; font-size:0.8em;">Cancellate / Annullate</div>`;
+                
+                cancellate.forEach(r => {
+                    area.innerHTML += `
+                    <div style="padding:10px; border-bottom:1px solid #ddd; margin-bottom:5px; background: #f8f9fa; opacity: 0.6; border-left: 4px solid #999;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="text-decoration:line-through; font-weight:bold; color:#555;">${r.ora} - ${r.nome}</span>
+                            <button onclick="ripristinaRigaRist('${r.id}')" style="background:#28a745; color:white; border:none; border-radius:3px; cursor:pointer; font-size:0.8em; padding:3px 8px;">🔄 RIPRISTINA</button>
+                        </div>
+                        <div style="font-size:0.8em; color:#777; margin-top:5px;">Pax: ${r.pax} | Cam: ${r.camera}</div>
+                    </div>`;
+                });
+            }
+
+        }).getPrenotazioniRistorante(dataScelta);
+    }
+    
+    function cancellaRigaRist(id, isChiusura) {
+        if(confirm(isChiusura ? "Riaprire il turno?" : "Cancellare questa prenotazione? (Rimarrà in cronologia)")) { 
+            google.script.run.withSuccessHandler(function(){ caricaPrenotazioniRistorante(); }).gestisciRigaRistorante(id, isChiusura ? "elimina" : "cancella_logica"); 
+        }
+    }
+
+    function ripristinaRigaRist(id) {
+        if(confirm("Ripristinare questa prenotazione?")) {
+            google.script.run.withSuccessHandler(function(){ caricaPrenotazioniRistorante(); }).gestisciRigaRistorante(id, "ripristina");
+        }
+    }
+
+    function stampaListaRistorante() {
+        var dataRaw = document.getElementById('rist-data').value;
+        var dataParti = dataRaw.split("-");
+        var dataBella = dataParti[2] + "/" + dataParti[1] + "/" + dataParti[0];
+        var w = window.open('', '', 'height=800,width=1000');
+        var righeHTML = ""; var totalePax = 0;
+        
+        var listaStampa = listaPrenotazioniGlobale.filter(r => r.stato !== "Cancellata" && r.stato !== "CHIUSO");
+        listaStampa.sort((a, b) => a.ora.localeCompare(b.ora));
+
+        listaStampa.forEach(r => {
+            totalePax += parseInt(r.pax) || 0; 
+            var cellaNote = `<strong>${r.nome}</strong>`;
+            if (r.note) cellaNote += `<br><em>${r.note}</em>`;
+            if (r.tel) cellaNote += `<br><small>Tel: ${r.tel}</small>`;
+            righeHTML += `<tr class="riga-dati"><td style="text-align:center; font-weight:bold;">${r.camera}</td><td style="text-align:center;">${r.ora}</td><td style="text-align:center;">${r.pax}</td><td style="text-align:left;">${cellaNote}</td><td style="text-align:center; font-weight:bold;">${r.tavolo || ''}</td></tr>`;
+        });
+
+        var righePerPagina = 21; var righeOccupate = listaStampa.length;
+        var righeDaAggiungere = righePerPagina - (righeOccupate % righePerPagina);
+        if (righeDaAggiungere === 0) righeDaAggiungere = righePerPagina; 
+        if (righeDaAggiungere === righePerPagina) righeDaAggiungere = righePerPagina - 1; 
+
+        for (var i = 0; i < righeDaAggiungere; i++) { righeHTML += `<tr class="riga-vuota"><td></td><td></td><td></td><td></td><td></td></tr>`; }
+
+        righeHTML += `<tr class="riga-totale"><td colspan="2" style="text-align:right; border-right:none;">TOTALE COPERTI:</td><td style="text-align:center; font-weight:bold; font-size:1.2em; border-left:none;">${totalePax}</td><td colspan="2" style="background:#eee;"></td></tr>`;
+
+        w.document.write(`<html><head><title>Ristorante ${dataBella}</title><style>@page { size: A4; margin: 10mm; } body { font-family: 'Segoe UI', sans-serif; color: #000; margin: 0; padding: 0; } .header-table { width: 100%; border-bottom: 2px solid #003366; margin-bottom: 10px; } .logo-main { font-size: 24px; font-weight: bold; color: #003366; } .logo-sub { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; } .main-title { font-size: 28px; font-weight: bold; text-align: right; text-transform: uppercase; } .date-title { font-size: 16px; font-weight: bold; text-align: right; margin-top: 5px; } table.main-grid { width: 100%; border-collapse: collapse; } thead { display: table-header-group; } th { border: 1px solid #000; padding: 6px; background: #eee; text-transform: uppercase; font-size: 11px; } td { border: 1px solid #000; padding: 6px; vertical-align: middle; font-size: 12px; } tr.riga-vuota td { height: 32px; } tr.riga-totale td { border-top: 2px solid #000; background: #f9f9f9; font-weight: bold; padding: 10px; } .col-cam { width: 10%; } .col-ora { width: 10%; } .col-pax { width: 8%; } .col-note { width: 60%; } .col-tav { width: 12%; } .footer-page { margin-top: 10px; font-size: 10px; text-align: center; color: #666; }</style></head><body><table class="header-table"><tr><td style="border:none; padding:0;"><div class="logo-main">Hotel<br>MINERVA</div><div class="logo-sub">****</div></td><td style="border:none; padding:0; text-align:right;"><div class="main-title">RISTORANTE</div><div class="date-title">DATA: ${dataBella}</div></td></tr></table><table class="main-grid"><thead><tr><th class="col-cam">NUM<br>CAMERA</th><th class="col-ora">ORA</th><th class="col-pax">NUM<br>PAX</th><th class="col-note">NOMINATIVO / NOTE</th><th class="col-tav">NUM<br>TAVOLO</th></tr></thead><tbody>${righeHTML}</tbody></table><div class="footer-page">Generato da Concierge 2026 - Documento ad uso interno</div><script>window.onload = function() { window.print(); window.close(); };<\/script></body></html>`);
+        w.document.close();
+    }
+</script>

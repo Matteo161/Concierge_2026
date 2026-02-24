@@ -1,0 +1,53 @@
+<div id="modulo-edicola" style="display:none; padding:20px;">
+    <div class="modulo-layout">
+      
+      <div class="form-lato">
+        <h2>Registrazione Edicola</h2>
+        
+        <label>Stato Edicola:</label>
+        <select id="stato-edicola" onchange="gestisciStatoEdicola()">
+          <option value="Aperta">Aperta</option>
+          <option value="Chiusa">Chiusa per turno</option>
+        </select>
+        
+        <p id="info-testate" style="font-size: 0.85em; color: #666; font-style: italic; min-height: 40px;"></p>
+        
+        <label>Prezzo Totale Giornali (€):</label>
+        <input type="number" id="prezzo-edicola" step="0.01" placeholder="0.00">
+        
+        <label>Giornali Extra:</label>
+        <input type="text" id="extra-edicola" placeholder="es: + Gazzetta">
+        
+        <label>Operatore:</label>
+        <select id="operatore-edicola">
+          <option value="">Seleziona operatore...</option>
+        </select>
+        
+        <button id="btn-salva-edicola" class="btn-save" onclick="inviaEdicola()">SALVA DATI</button>
+        <button class="btn-home" onclick="vaiAllaHome()">🏠 TORNA ALLA HOME</button>
+      </div>
+
+      <div class="lista-lato" style="display: flex; flex-direction: column; height: 100%; padding: 0;">
+        
+        <div style="padding: 20px 20px 10px 20px; border-bottom: 1px solid #eee;">
+            <div class="header-modulo">
+                <h4 class="titolo-modulo"><span class="icona-modulo">📰</span> Registro Quotidiani</h4>
+                <div class="pulsanti-modulo">
+                    <button onclick="inviaEmailIstanteEdicola()" title="Invia Report Mensile">📧</button>
+                    <button onclick="caricaUltimeRegistrazioniEdicola()" title="Ricarica Lista">🔄</button>
+                </div>
+            </div>
+            <div class="data-sottotitolo" style="margin-bottom: 0;">Transazioni recenti</div>
+        </div>
+        
+        <div id="lista-edicola" style="flex: 1; overflow-y: auto; padding: 0 20px;">
+            </div>
+        
+        <div class="totale-box" style="padding: 15px 20px; border-top: 2px solid #003366; background: #fdfaf5; text-align: right; color: #003366; border-radius: 0 0 15px 15px;">
+            <span style="font-size: 0.9em; text-transform: uppercase;">Totale Mese:</span> 
+            <b id="totale-edicola" style="font-size: 1.4em; margin-left: 10px;">€ 0,00</b>
+        </div>
+
+      </div>
+    </div>
+  </div>

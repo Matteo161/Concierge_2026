@@ -1,0 +1,54 @@
+<div id="modulo-lavanderia" style="display:none; padding:20px;">
+  <div class="modulo-layout">
+    <div class="form-lato">
+      <h2>Registrazione Lavanderia</h2>
+      <div style="display:flex; gap:10px;">
+        <div style="flex:1;">
+          <label>Camera:</label>
+          <input type="number" id="lav-camera" placeholder="Camera" onkeypress="return event.charCode >= 48 && event.charCode <= 57">
+        </div>
+        <div style="flex:2;">
+          <label>Ospite:</label>
+          <input type="text" id="lav-ospite" placeholder="Nome Ospite" oninput="this.value = this.value.replace(/[0-9]/g, '')">
+        </div>
+      </div>
+
+      <label>Seleziona Capi (Listino Hotel):</label>
+      <div id="lista-selezione-capi" style="max-height: 180px; overflow-y: auto; border: 1px solid #ddd; padding: 5px; border-radius: 5px; background: #fff;"></div>
+
+      <label>Servizio:</label>
+      <select id="lav-servizio"></select>
+
+      <label>Costo Lavanderia Esterna (Passivo €):</label>
+      <input type="number" id="lav-prezzo-passivo" step="0.01" placeholder="0.00" onblur="if(this.value) this.value = parseFloat(this.value).toFixed(2)">
+
+      <div style="background: #fdfaf5; padding: 12px; border-radius: 10px; margin-top: 15px; border: 1px dashed #c5a059;">
+        <small>RIEPILOGO:</small>
+        <div id="riepilogo-capi-lav" style="font-weight: bold; margin-top:5px;"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top:10px; border-top: 1px solid #ccc; padding-top:10px;">
+          <span>TOTALE ADDEBITO:</span>
+          <span style="font-size: 1.2em; font-weight: bold; color: #003366;">€ <span id="display-totale-lav">0.00</span></span>
+        </div>
+      </div>
+      <button id="btn-salva-lav" class="btn-save" onclick="inviaLavanderia()">REGISTRA CONSEGNA</button>
+      <button class="btn-home" onclick="vaiAllaHome()">🏠 TORNA ALLA HOME</button>
+    </div>
+
+      <div class="lista-lato">
+        <div class="header-modulo">
+            <h4 class="titolo-modulo">
+                <span class="icona-modulo">👔</span> Capi in Lavorazione
+            </h4>
+            <div class="pulsanti-modulo">
+                <button onclick="stampaReportGeneraleLavanderia()" title="Stampa Report Mensile">🖨️</button>
+                <button onclick="inviaEmailGeneraleLavanderia()" title="Invia Email Amministrazione">📧</button>
+                <button onclick="aggiornaListaLavanderia()" title="Ricarica Lista">🔄</button>
+            </div>
+        </div>
+        <hr class="divisore-modulo">
+        <div class="data-sottotitolo">Visualizzazione ultimi movimenti</div>
+        <div id="lista-lavanderia" style="overflow-y:auto; max-height: 60vh;"></div>
+      </div>
+
+  </div>
+</div>

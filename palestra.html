@@ -1,0 +1,445 @@
+<div id="modulo-palestra" style="display:none; padding:20px;">
+    <div class="modulo-layout">
+      
+      <div class="form-lato" style="position:relative;">
+        <h2 id="titolo-form-palestra">🏋️ Fitness & Gym</h2>
+        <input type="hidden" id="pal-id-modifica" value="">
+
+        <div style="background:#f0f4f8; padding:8px 10px; border-radius:8px; border:1px solid #d1d9e6; margin-bottom:10px;">
+            <label style="margin-top:0; color:#003366;">📅 DATA SESSIONE:</label>
+            <div style="display:flex; gap:5px;">
+                <input type="date" id="pal-data" onchange="caricaPrenotazioniPalestra()" style="font-weight:bold; flex:1; margin-top:3px;">
+                <button onclick="impostaDataPal(0)" style="padding:4px 10px; cursor:pointer; margin-top:3px;">Oggi</button>
+                <button onclick="impostaDataPal(1)" style="padding:4px 10px; cursor:pointer; margin-top:3px;">Domani</button>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <div style="flex:1;">
+                <label style="margin-top:0;">Cam. (Obbl.):</label>
+                <input type="number" id="pal-camera" placeholder="N°" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)">
+            </div>
+            <div style="flex:2;">
+                <label style="margin-top:0;">Nominativo (Opz.):</label>
+                <input type="text" id="pal-nome" placeholder="Cognome" oninput="this.value = this.value.replace(/[0-9]/g, '')">
+            </div>
+            <div style="flex:1;">
+                <label style="margin-top:0;">PAX:</label>
+                <input type="number" id="pal-pax" value="1" min="1" max="4" onchange="checkCapienzaRealTime()">
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:10px; align-items:flex-end;">
+            <div style="flex:1">
+                <label style="margin-top:0;">Ambiente:</label>
+                <select id="pal-ambiente" onchange="gestisciAmbienteUI()" style="height: 38px;"> 
+                    <option value="Palestra">🏋️ Palestra (Max 4)</option>
+                    <option value="Bagno Turco">🧖 Bagno Turco (Max 4)</option>
+                </select>
+            </div>
+            <div id="div-combo" style="flex:1;">
+                <div style="display:flex; align-items:center; height: 38px; border: 1px solid transparent;">
+                    <input type="checkbox" id="pal-combo" onchange="gestisciAmbienteUI()" style="width:20px; height:20px; margin: 0 8px 0 0; cursor:pointer; accent-color: #003366;"> 
+                    <label for="pal-combo" style="margin:0; color:#003366; cursor:pointer; font-weight:bold; font-size:0.9em; line-height:1.1;">
+                        Percorso Completo<br>
+                        <span style="font-size:0.8em; font-weight:normal; color:#666;">(+ Spa 1h)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <div style="flex:1">
+                <label style="margin-top:0;">Ora Inizio:</label>
+                <select id="pal-ora-inizio" onchange="calcolaOraFine()"></select>
+            </div>
+            <div style="flex:1">
+                <label style="margin-top:0;">Ora Fine:</label>
+                <input type="time" id="pal-ora-fine" readonly style="background:#eee;">
+            </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+            <label style="margin-top:0;">Note:</label>
+            <textarea id="pal-note" rows="1" placeholder="Es. Richiede accappatoio extra..."></textarea>
+        </div>
+
+        <div style="background:#fff9c4; padding:8px 10px; border-radius:5px; border:1px solid #fbc02d; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px;">
+                <label style="margin-top:0; color:#f57f17;">🔑 Kit & Locker:</label>
+                <span style="font-size:0.7em; color:#777;"><b>A1-A4:</b> Accappatoio+Ciabatte | <b>F5-F6:</b> Asciugamano+Ciabatte</span>
+            </div>
+            <div id="container-armadietti" style="display:flex; justify-content:space-between; align-items:center; font-size:0.9em;">
+                <label style="cursor:pointer; font-weight:normal; margin:0;"><input type="checkbox" value="A1 (5€)" class="chk-locker"> A1(5€)</label>
+                <label style="cursor:pointer; font-weight:normal; margin:0;"><input type="checkbox" value="A2 (5€)" class="chk-locker"> A2(5€)</label>
+                <label style="cursor:pointer; font-weight:normal; margin:0;"><input type="checkbox" value="A3 (5€)" class="chk-locker"> A3(5€)</label>
+                <label style="cursor:pointer; font-weight:normal; margin:0;"><input type="checkbox" value="A4 (5€)" class="chk-locker"> A4(5€)</label>
+                <span style="border-left:1px solid #ccc; height:15px;"></span>
+                <label style="cursor:pointer; font-weight:normal; margin:0;"><input type="checkbox" value="F5 (Free)" class="chk-locker"> F5</label>
+                <label style="cursor:pointer; font-weight:normal; margin:0;"><input type="checkbox" value="F6 (Free)" class="chk-locker"> F6</label>
+            </div>
+        </div>
+
+        <div id="pal-alert-capienza" style="display:none; margin-bottom:10px; padding:8px; background:#ffebee; color:#c62828; border:1px solid #ffcdd2; border-radius:5px; font-size:0.9em;"></div>
+
+        <button id="btn-salva-pal" class="btn-save" style="margin-top:5px;" onclick="salvaPrenotazionePalestra()">PRENOTA SESSIONE</button>
+        <button id="btn-annulla-modifica-pal" onclick="pulisciCampiPalestra()" style="display:none; width:100%; padding:10px; background:#6c757d; color:white; border:none; border-radius:5px; margin-top:10px; cursor:pointer;">ANNULLA MODIFICA</button>
+        <button class="btn-home" onclick="vaiAllaHome()">🏠 TORNA ALLA HOME</button>
+      </div>
+
+      <div class="lista-lato">
+        <div class="header-modulo">
+            <h4 class="titolo-modulo"><span class="icona-modulo">📅</span> Planning Giornaliero</h4>
+            <div class="pulsanti-modulo">
+                <button onclick="stampaListaPalestra()" title="Stampa Planning">🖨️</button>
+                <button onclick="caricaPrenotazioniPalestra()" title="Ricarica Lista">🔄</button>
+            </div>
+        </div>
+        <hr class="divisore-modulo">
+        <div id="pal-display-data" class="data-sottotitolo"></div>
+        <div id="lista-palestra-giorno"></div>
+      </div>
+    </div>
+</div>
+
+<script>
+    var listaPalestraGlobale = [];
+
+    // Funzione di utilità per la data sicura
+    function getFormatoDataSicuro(d) {
+        var yyyy = d.getFullYear();
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var dd = String(d.getDate()).padStart(2, '0');
+        return yyyy + "-" + mm + "-" + dd;
+    }
+
+    // UX PRO: Il "Cervello Temporale" della palestra
+    function impostaDataEOraSmart() {
+        var adesso = new Date();
+        var hNow = adesso.getHours();
+        var mNow = adesso.getMinutes();
+
+        var offsetGiorni = 0;
+        var targetH = 9; 
+        var targetM = "00";
+
+        if ((hNow === 20 && mNow > 15) || hNow >= 21) {
+            offsetGiorni = 1; targetH = 9; targetM = "00";
+        } else if (hNow < 9) {
+            offsetGiorni = 0; targetH = 9; targetM = "00";
+        } else {
+            offsetGiorni = 0; targetH = hNow;
+            if (mNow > 45) { targetH = hNow + 1; targetM = "00"; }
+            else if (mNow > 15) { targetM = "30"; }
+            else { targetM = "00"; }
+        }
+
+        var dTarget = new Date();
+        dTarget.setDate(dTarget.getDate() + offsetGiorni);
+        document.getElementById('pal-data').value = getFormatoDataSicuro(dTarget);
+
+        var timeStr = (targetH < 10 ? "0" : "") + targetH + ":" + targetM;
+        var sel = document.getElementById('pal-ora-inizio');
+        if(sel.querySelector("option[value='" + timeStr + "']")) {
+            sel.value = timeStr;
+        }
+
+        calcolaOraFine();
+        caricaPrenotazioniPalestra();
+    }
+
+    (function initPalestra() {
+        var sel = document.getElementById('pal-ora-inizio');
+        for(var i=9; i<=20; i++) {
+            var h = (i < 10 ? "0" : "") + i + ":00";
+            var h30 = (i < 10 ? "0" : "") + i + ":30";
+            sel.add(new Option(h, h));
+            if(i<20) sel.add(new Option(h30, h30));
+        }
+        impostaDataEOraSmart();
+    })();
+
+    function impostaDataPal(offset) {
+        var d = new Date(); d.setDate(d.getDate() + offset);
+        document.getElementById('pal-data').value = getFormatoDataSicuro(d);
+        caricaPrenotazioniPalestra();
+    }
+
+    function gestisciAmbienteUI() {
+        var amb = document.getElementById('pal-ambiente').value;
+        var divCombo = document.getElementById('div-combo');
+        var checkCombo = document.getElementById('pal-combo');
+        if(amb === "Palestra") { divCombo.style.visibility = "visible"; } 
+        else { divCombo.style.visibility = "hidden"; checkCombo.checked = false; }
+        calcolaOraFine(); checkCapienzaRealTime();
+    }
+
+    function calcolaOraFine() {
+        var inizio = document.getElementById('pal-ora-inizio').value;
+        var isCombo = document.getElementById('pal-combo').checked;
+        if(!inizio) return;
+        var [h, m] = inizio.split(":").map(Number);
+        var durata = isCombo ? 2 : 1;
+        var fineH = h + durata;
+        var fineStr = (fineH < 10 ? "0" : "") + fineH + ":" + (m < 10 ? "0" : "") + m;
+        document.getElementById('pal-ora-fine').value = fineStr;
+        checkCapienzaRealTime();
+    }
+
+    function checkCapienzaRealTime() {
+        var ambiente = document.getElementById('pal-ambiente').value;
+        var ora = document.getElementById('pal-ora-inizio').value;
+        var pax = parseInt(document.getElementById('pal-pax').value) || 1;
+        var presenti = 0;
+        listaPalestraGlobale.forEach(r => {
+            if(r.stato === "Attiva" && r.ambiente === ambiente && r.ora_inizio === ora) {
+                presenti += parseInt(r.pax);
+            }
+        });
+        var alertBox = document.getElementById('pal-alert-capienza');
+        var btn = document.getElementById('btn-salva-pal');
+        if (presenti + pax > 4) {
+            alertBox.style.display = 'block'; alertBox.innerHTML = `⛔ <b>STOP:</b> ${ambiente} piena alle ${ora}!`;
+            btn.disabled = true; btn.style.background = "#ccc";
+        } else {
+            alertBox.style.display = 'none'; btn.disabled = false; btn.style.background = "";
+        }
+    }
+
+    function getArmadiettiSelezionati() {
+        var checked = [];
+        var checkboxes = document.querySelectorAll('.chk-locker:checked');
+        checkboxes.forEach((cb) => { checked.push(cb.value); });
+        return checked.join(", ");
+    }
+
+    function setArmadiettiSelezionati(str) {
+        document.querySelectorAll('.chk-locker').forEach(cb => cb.checked = false);
+        if(!str) return;
+        var items = str.split(", ");
+        items.forEach(val => {
+            var el = document.querySelector(`.chk-locker[value="${val}"]`);
+            if(el) el.checked = true;
+        });
+    }
+
+    function salvaPrenotazionePalestra() {
+        var btn = document.getElementById('btn-salva-pal');
+        var cam = document.getElementById('pal-camera').value.trim();
+        var nomeIns = document.getElementById('pal-nome').value.trim();
+        var idMod = document.getElementById('pal-id-modifica').value;
+        var dataSelezionata = document.getElementById('pal-data').value;
+
+        var oggi = new Date();
+        var dataOggiStr = getFormatoDataSicuro(oggi);
+        
+        // 1. SCUDO ORARIO (UX PRO)
+        if (!idMod && dataSelezionata === dataOggiStr && oggi.getHours() >= 21) {
+            alert("⛔ ATTENZIONE: La palestra è chiusa.\nNon è possibile inserire nuove prenotazioni per la giornata di oggi dopo le ore 21:00.\n\nSeleziona la data di domani per procedere.");
+            return; 
+        }
+
+        // 2. VALIDAZIONE BASE
+        if (!cam) { 
+            alert("⚠️ Inserire numero Camera."); 
+            return; 
+        }
+        if (!/^\d{3}$/.test(cam)) {
+            alert("⛔ ERRORE: Il numero di camera deve essere composto esattamente da 3 cifre (es. 204).");
+            return;
+        }
+
+        // 3. PROMEMORIA GENTILE
+        var duplicati = listaPalestraGlobale.filter(r => {
+            if (r.stato === "Cancellata") return false; 
+            if (idMod && r.id === idMod) return false; 
+            if (r.data_iso !== dataSelezionata) return false; 
+            if (r.camera !== cam) return false; 
+            return true;
+        });
+
+        if (duplicati.length > 0) {
+            var msg = "⚠️ PROMEMORIA: La Camera " + cam + " ha già " + duplicati.length + " sessione/i registrata/e in questa data:\n\n";
+            duplicati.forEach(d => { 
+                msg += "👉 Ore " + d.ora_inizio + " - " + d.ambiente + "\n"; 
+            });
+            msg += "\nVuoi procedere comunque inserendo anche questa prenotazione?";
+            
+            if (!confirm(msg)) return; 
+        }
+
+        // 4. PREPARAZIONE E INVIO DATI
+        var p = {
+            id_modifica: idMod,
+            data: dataSelezionata,
+            ora_inizio: document.getElementById('pal-ora-inizio').value,
+            ora_fine: document.getElementById('pal-ora-fine').value, 
+            ambiente: document.getElementById('pal-ambiente').value,
+            camera: cam,
+            nome: nomeIns,
+            pax: document.getElementById('pal-pax').value,
+            armadietto: getArmadiettiSelezionati(),
+            note: document.getElementById('pal-note').value,
+            isCombo: document.getElementById('pal-combo').checked, 
+            stato: "Attiva"
+        };
+        
+        setFeedbackPulsante(btn, 'loading', 'Verifica...');
+        google.script.run.withSuccessHandler(function(res) {
+            if(res.status === "FULL") { 
+                setFeedbackPulsante(btn, 'error', 'Pieno!'); 
+                alert(res.msg); 
+            } else { 
+                setFeedbackPulsante(btn, 'success', 'Prenotato!'); 
+                pulisciCampiPalestra(); 
+                caricaPrenotazioniPalestra(); 
+            }
+        }).withFailureHandler(err => { 
+            setFeedbackPulsante(btn, 'error', 'Errore'); 
+            alert(err.message); 
+        }).registraPalestra(p);
+    }
+
+    function caricaPrenotazioniPalestra() {
+        var data = document.getElementById('pal-data').value;
+        if (!data) return; 
+        
+        var display = new Date(data).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('pal-display-data').innerText = display.charAt(0).toUpperCase() + display.slice(1);
+        var area = document.getElementById('lista-palestra-giorno');
+        area.innerHTML = "⏳ Controllo planning...";
+
+        google.script.run.withSuccessHandler(function(lista) {
+            listaPalestraGlobale = lista; 
+            area.innerHTML = "";
+            if(lista.length === 0) { area.innerHTML = "<div style='text-align:center;color:#999;margin-top:20px'>Nessuna sessione.</div>"; return; }
+            
+            lista.sort((a,b) => {
+                if (a.stato === "Attiva" && b.stato !== "Attiva") return -1;
+                if (a.stato !== "Attiva" && b.stato === "Attiva") return 1;
+                return b.ora_inizio.localeCompare(a.ora_inizio);
+            });
+
+            lista.forEach((r, i) => {
+                var icona = r.ambiente === "Palestra" ? "🏋️" : "🧖";
+                var colore = r.ambiente === "Palestra" ? "#4caf50" : "#9c27b0"; 
+                var isCanc = r.stato === "Cancellata";
+                var bg = isCanc ? "#f0f0f0" : "#fff";
+                var opacity = isCanc ? "0.6" : "1";
+                var deco = isCanc ? "line-through" : "none";
+                var borderLeft = isCanc ? "4px solid #999" : `4px solid ${colore}`;
+                var arm = r.armadietto ? `<span style="background:#eee; font-size:0.8em; padding:2px 5px; border-radius:3px; margin-left:5px;">${r.armadietto}</span>` : "";
+                var nomeDisplay = r.nome ? `<b>${r.nome}</b>` : `<i style="color:#999">Ospite</i>`;
+                var htmlBtn = "";
+                var onclickRow = "";
+                
+                if (isCanc) {
+                    htmlBtn = `<button onclick="ripristinaPalestra('${r.id}')" title="Ripristina" style="border:none; background:none; cursor:pointer; font-size:1.2em;">♻️</button>`;
+                    onclickRow = `onclick="ripristinaPalestra('${r.id}')"`;
+                } else {
+                    htmlBtn = `<button onclick="cancellaPalestra('${r.id}')" style="color:red; background:none; border:none; cursor:pointer;" title="Cancella">🗑️</button>`;
+                    onclickRow = `onclick="modificaPalestra(${i})"`;
+                }
+
+                area.innerHTML += `
+                <div ${onclickRow} style="padding:10px; border-bottom:1px solid #eee; background:${bg}; opacity:${opacity}; border-left:${borderLeft}; margin-bottom:5px; cursor:pointer;">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; text-decoration:${deco}">
+                        <span>${r.ora_inizio} - ${r.ora_fine}</span> <span>${icona} ${r.ambiente}</span>
+                    </div>
+                    <div style="margin-top:5px; font-size:0.9em; text-decoration:${deco}">
+                        ${nomeDisplay} (Cam. ${r.camera}) <span style="background:${isCanc ? '#ccc' : colore+'20'}; padding:2px 6px; border-radius:10px; color:${isCanc ? '#666' : colore}; font-weight:bold;">${r.pax} pax</span> ${arm}
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-top:5px; font-size:0.8em; color:#666;">
+                        <i>${r.note || ''}</i> <span onclick="event.stopPropagation()">${htmlBtn}</span>
+                    </div>
+                </div>`;
+            });
+            checkCapienzaRealTime(); 
+        }).getPrenotazioniPalestra(data);
+    }
+
+    function pulisciCampiPalestra() {
+        document.getElementById('pal-id-modifica').value = "";
+        document.getElementById('pal-ambiente').value = "Palestra";
+        document.getElementById('pal-nome').value = "";
+        document.getElementById('pal-camera').value = "";
+        document.getElementById('pal-pax').value = "1";
+        document.getElementById('pal-note').value = "";
+        document.getElementById('pal-combo').checked = false; 
+        document.querySelectorAll('.chk-locker').forEach(cb => cb.checked = false);
+        
+        document.getElementById('titolo-form-palestra').innerText = "🏋️ Fitness & Gym";
+        document.getElementById('titolo-form-palestra').style.color = "";
+        var btn = document.getElementById('btn-salva-pal');
+        btn.innerText = "PRENOTA SESSIONE"; btn.style.background = "";
+        document.getElementById('btn-annulla-modifica-pal').style.display = "none";
+        
+        gestisciAmbienteUI(); 
+        impostaDataEOraSmart(); 
+    }
+
+    function modificaPalestra(i) {
+        var r = listaPalestraGlobale[i];
+        if(r.stato === "Cancellata") return; 
+        document.getElementById('pal-id-modifica').value = r.id;
+        document.getElementById('pal-data').value = r.data_iso;
+        document.getElementById('pal-ora-inizio').value = r.ora_inizio;
+        document.getElementById('pal-ambiente').value = r.ambiente;
+        document.getElementById('pal-camera').value = r.camera;
+        document.getElementById('pal-nome').value = r.nome;
+        document.getElementById('pal-pax').value = r.pax;
+        document.getElementById('pal-note').value = r.note;
+        setArmadiettiSelezionati(r.armadietto);
+        document.getElementById('pal-combo').checked = false; 
+        document.getElementById('div-combo').style.visibility = "hidden";
+        document.getElementById('titolo-form-palestra').innerText = "✏️ Modifica Sessione";
+        document.getElementById('titolo-form-palestra').style.color = "#d35400";
+        var btn = document.getElementById('btn-salva-pal');
+        btn.innerText = "💾 SALVA MODIFICHE"; btn.style.backgroundColor = "#e67e22";
+        document.getElementById('btn-annulla-modifica-pal').style.display = "block";
+        calcolaOraFine();
+    }
+
+    function cancellaPalestra(id) {
+        if(confirm("Spostare nel cestino questa prenotazione?")) { google.script.run.withSuccessHandler(() => caricaPrenotazioniPalestra()).gestisciRigaPalestra(id, "cancella"); }
+    }
+    
+    function ripristinaPalestra(id) {
+        if(confirm("♻️ Ripristinare questa prenotazione attiva?")) { google.script.run.withSuccessHandler(() => caricaPrenotazioniPalestra()).gestisciRigaPalestra(id, "ripristina"); }
+    }
+    
+    function stampaListaPalestra() {
+            var dataRaw = document.getElementById('pal-data').value;
+            var dataParti = dataRaw.split("-");
+            var dataBella = dataParti[2] + "/" + dataParti[1] + "/" + dataParti[0];
+            var w = window.open('', '', 'height=800,width=1000');
+            var righeHTML = ""; var totalePax = 0; var listaArmadiettiUsati = [];
+            
+            var listaStampa = listaPalestraGlobale.filter(r => r.stato !== "Cancellata");
+            listaStampa.sort((a, b) => a.ora_inizio.localeCompare(b.ora_inizio));
+
+            listaStampa.forEach(r => {
+                totalePax += parseInt(r.pax) || 0; 
+                var ambienteIcon = r.ambiente === "Palestra" ? "🏋️ PAL" : "🧖 SPA";
+                var armadiettoDisplay = r.armadietto ? r.armadietto : "-";
+                if(r.armadietto) { listaArmadiettiUsati.push(r.armadietto); }
+                var cellaNote = `<strong>${r.nome}</strong>`;
+                if (r.note) cellaNote += `<br><em>${r.note}</em>`;
+                righeHTML += `<tr class="riga-dati"><td style="text-align:center;">${r.ora_inizio} - ${r.ora_fine}</td><td style="text-align:center; font-weight:bold;">${ambienteIcon}</td><td style="text-align:center; font-weight:bold;">${r.camera}</td><td style="text-align:left;">${cellaNote}</td><td style="text-align:center;">${r.pax}</td><td style="text-align:center; font-weight:bold;">${armadiettoDisplay}</td></tr>`;
+            });
+
+            var armadiettiUnici = [...new Set(listaArmadiettiUsati.join(", ").split(", "))].filter(x => x).sort();
+            var reportPulizie = armadiettiUnici.length > 0 ? "Armadietti da sanificare: " + armadiettiUnici.join(", ") : "Nessun armadietto utilizzato.";
+
+            var righePerPagina = 20; var righeOccupate = listaStampa.length;
+            var righeDaAggiungere = righePerPagina - (righeOccupate % righePerPagina);
+            if (righeDaAggiungere === 0) righeDaAggiungere = righePerPagina; 
+            if (righeDaAggiungere === righePerPagina) righeDaAggiungere = righePerPagina - 1; 
+            for (var i = 0; i < righeDaAggiungere; i++) { righeHTML += `<tr class="riga-vuota"><td></td><td></td><td></td><td></td><td></td><td></td></tr>`; }
+
+            righeHTML += `<tr class="riga-totale"><td colspan="4" style="text-align:right; border-right:none;">TOTALE INGRESSI:</td><td style="text-align:center; font-weight:bold; font-size:1.2em; border-left:none;">${totalePax}</td><td style="background:#eee;"></td></tr>`;
+
+            w.document.write(`<html><head><title>Planning Spa ${dataBella}</title><style>@page { size: A4; margin: 10mm; } body { font-family: 'Segoe UI', sans-serif; color: #000; margin: 0; padding: 0; } .header-table { width: 100%; border-bottom: 2px solid #003366; margin-bottom: 10px; } .logo-main { font-size: 24px; font-weight: bold; color: #003366; } .logo-sub { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; } .main-title { font-size: 28px; font-weight: bold; text-align: right; text-transform: uppercase; } .date-title { font-size: 16px; font-weight: bold; text-align: right; margin-top: 5px; } table.main-grid { width: 100%; border-collapse: collapse; } thead { display: table-header-group; } th { border: 1px solid #000; padding: 6px; background: #eee; text-transform: uppercase; font-size: 11px; } td { border: 1px solid #000; padding: 6px; vertical-align: middle; font-size: 12px; } tr.riga-vuota td { height: 32px; } tr.riga-totale td { border-top: 2px solid #000; background: #f9f9f9; font-weight: bold; padding: 10px; } .col-ora { width: 15%; } .col-amb { width: 15%; } .col-cam { width: 10%; } .col-nom { width: 35%; } .col-pax { width: 10%; } .col-arm { width: 15%; } .footer-clean { margin-top: 20px; border: 2px dashed #c5a059; padding: 10px; font-size: 0.9em; background: #fffdf5; } .footer-clean h4 { margin: 0 0 5px 0; color: #003366; } .footer-page { margin-top: 10px; font-size: 10px; text-align: center; color: #666; }</style></head><body><table class="header-table"><tr><td style="border:none; padding:0;"><div class="logo-main">Hotel<br>MINERVA</div><div class="logo-sub">****</div></td><td style="border:none; padding:0; text-align:right;"><div class="main-title">FITNESS & GYM</div><div class="date-title">DATA: ${dataBella}</div></td></tr></table><table class="main-grid"><thead><tr><th class="col-ora">ORARIO</th><th class="col-amb">AMBIENTE</th><th class="col-cam">CAM</th><th class="col-nom">NOMINATIVO / NOTE</th><th class="col-pax">PAX</th><th class="col-arm">ARMADIETTO</th></tr></thead><tbody>${righeHTML}</tbody></table><div class="footer-clean"><h4>🧹 REPORT PULIZIE & SANIFICAZIONE</h4><div>${reportPulizie}</div><div>Bagno Turco Utilizzato: <b>${listaStampa.some(x=>x.ambiente==="Bagno Turco") ? "SÌ" : "NO"}</b></div></div><div class="footer-page">Generato da Concierge 2026 - Documento ad uso interno</div><script>window.onload = function() { window.print(); window.close(); };<\/script></body></html>`);
+            w.document.close();
+    }
+</script>

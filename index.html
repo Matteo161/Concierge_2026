@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      :root { --navy: #003366; --ivory: #fdfaf5; --accent: #c5a059; }
+      body { font-family: 'Segoe UI', sans-serif; background-color: var(--ivory); margin: 0; padding: 0; color: var(--navy); }
+
+      /* ==========================================================================
+         1. STILI GENERALI & LAYOUT
+         ========================================================================== */
+      
+      /* Home Page: Griglia */
+      .main-container { display: flex; justify-content: center; align-items: flex-start; max-width: 1000px; margin: 60px auto; padding: 0 20px; }
+      .grid-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; width: 100%; }
+      
+      /* Card Menu */
+      .card { 
+        background: white; border-radius: 15px; display: flex; flex-direction: column; 
+        align-items: center; justify-content: center; cursor: pointer; 
+        transition: all 0.3s ease; border: 1px solid #e0e0e0; color: var(--navy); 
+        font-weight: bold; text-align: center; padding: 30px; height: 180px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05); 
+      }
+      .card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,51,102,0.2); border-color: var(--accent); }
+      .card i { font-size: 3.5em; margin-bottom: 15px; color: var(--accent); }
+      
+      /* Card Disattivata */
+      .card.disabled { opacity: 0.6; cursor: not-allowed; background: #f9f9f9; border-color: #ddd; }
+      .card.disabled:hover { transform: none; box-shadow: none; }
+
+      /* Layout Moduli Interni */
+      #modulo-edicola, #modulo-lavanderia, #modulo-oggetti_dimenticati, #modulo-palestra, #modulo-ristorante, #modulo-cassa { display: none; padding: 20px; }
+      .modulo-layout { display: flex; gap: 20px; max-width: 1150px; margin: 0 auto; align-items: stretch; height: 75vh; }
+      .form-lato, .lista-lato { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); overflow-y: auto; height: 100%; box-sizing: border-box; flex: 1; }
+      
+      /* ==========================================================================
+         2. ELEMENTI FORM & UI
+         ========================================================================== */
+      h2 { border-bottom: 2px solid var(--accent); padding-bottom: 8px; color: var(--navy); margin-top: 0; }
+      label { font-weight: bold; display: block; margin-top: 12px; font-size: 0.85em; color: #333; }
+      input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-family: inherit; font-size: 1em; }
+      
+      /* Bottoni */
+      .btn-save { width: 100%; padding: 15px; background: var(--navy); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 1em; margin-top: 15px; transition: background 0.3s; }
+      .btn-home { width: 100%; padding: 8px; background: #eee; border: none; border-radius: 5px; cursor: pointer; margin-top: 8px; font-weight: bold; color: #666; }
+      .btn-home:hover { background: #ddd; }
+      
+      /* Footer */
+      .footer { position: fixed; bottom: 0; width: 100%; text-align: center; background: white; padding: 5px 0; font-size: 0.75em; border-top: 1px solid #ddd; z-index: 100; }
+
+      /* Header dei Moduli (Titoli e Icone) */
+      .header-modulo { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5px; }
+      .titolo-modulo { margin: 0; color: #003366; font-size: 1.2em; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+      .icona-modulo { font-size: 1.4em; background: #f0f4f8; padding: 5px; border-radius: 5px; line-height: 1; }
+      .pulsanti-modulo { display: flex; gap: 8px; }
+      .pulsanti-modulo button { background: none; border: none; cursor: pointer; font-size: 1.3em; opacity: 0.7; transition: transform 0.2s, opacity 0.2s; padding: 0; }
+      .pulsanti-modulo button:hover { opacity: 1; transform: scale(1.1); }
+      .divisore-modulo { margin: 0 0 8px 0; border: 0; border-top: 2px solid #003366; opacity: 0.2; }
+      .data-sottotitolo { text-align: right; font-size: 0.85em; color: #666; font-style: italic; margin-bottom: 15px; }
+    </style>    
+  </head>
+
+  <body>
+    <div style="max-width: 1200px; margin: 15px auto; padding: 0 15px; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--accent); padding-bottom: 10px;">
+      <div>
+        <h1 style="margin: 0; color: var(--navy); font-size: 2.2em; letter-spacing: 1px; line-height: 1;">HOTEL MINERVA AREZZO</h1>
+        <div style="display: flex; align-items: center; margin-top: 5px;">
+          <span style="background: var(--navy); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; font-weight: bold; margin-right: 10px;">CONCIERGE 2026</span>
+          <span style="color: var(--accent); font-weight: 500; font-size: 0.9em; text-transform: uppercase;"> Reception - Front Office</span>
+        </div>
+      </div>
+      <div style="text-align: right; color: var(--navy);">
+        <div id="clock-display" style="font-weight: bold; font-size: 1.1em;"></div>
+        <div style="font-size: 0.8em; color: #666; text-transform: uppercase;">Single Page Application</div>
+      </div>
+    </div>
+
+    <div id="menu-principale" class="main-container">
+      <div class="grid-menu">
+        <div class="card" onclick="apriEdicola()"><i>📰</i>Edicola</div>
+        <div class="card" onclick="apriLavanderia()"><i>🧺</i>Lavanderia</div>
+        <div class="card" onclick="apriOggettiDimenticati()"><i>🔍</i>Oggetti Dimenticati</div>
+        
+        <div class="card" onclick="apriPalestra()"><i>🏋️</i>Palestra</div>
+        <div class="card" onclick="apriRistorante()"><i>🍽️</i>Ristorante</div>
+        
+        <div class="card disabled" onclick="alert('Modulo in fase di aggiornamento')"><i>💰</i>Cassa<br><small>(Presto)</small></div>
+
+        <div class="card disabled"><i>🚧</i>Manutenzioni<br><small>(Presto)</small></div>
+        <div class="card disabled"><i>📅</i>Consegne<br><small>(Presto)</small></div>
+        <div class="card disabled"><i>⚙️</i>Admin</div>
+      </div>
+    </div>
+
+    <?!= include('edicola'); ?>
+    <?!= include('lavanderia'); ?>
+    <?!= include('oggetti_dimenticati'); ?>
+    <?!= include('ristorante'); ?>
+    <?!= include('palestra'); ?>
+    <?!= include('cassa'); ?>
+
+    <div class="footer">HOTEL MINERVA AREZZO: CONCIERGE 2026 - Versione 3.0 Stable</div>
+
+    <script>
+      var carrelloLavanderia = [];
+      var listinoCapi = [];
+
+      // =================================================================================================
+      // --- 1. INIZIALIZZAZIONE & NAVIGAZIONE ---
+      // =================================================================================================
+      
+      window.onload = function() {
+        aggiornaOrologio();
+        setInterval(aggiornaOrologio, 60000);
+        
+        google.script.run.withSuccessHandler(function(config) {
+          // Setup Edicola
+          if(document.getElementById('info-testate')) {
+             document.getElementById('info-testate').innerHTML = "<b>Testate previste:</b> " + config.testate.join(", ");
+             var opSel = document.getElementById('operatore-edicola');
+             if(opSel) {
+                 opSel.innerHTML = '<option value="">Seleziona operatore...</option>';
+                 config.operatori.forEach(function(n) { opSel.add(new Option(n, n)); });
+             }
+          }
+          
+          // Setup Lavanderia (con fix apostrofo)
+          listinoCapi = config.lavanderia_prezzi;
+          var contenitore = document.getElementById('lista-selezione-capi');
+          if(contenitore) {
+            contenitore.innerHTML = "";
+            listinoCapi.forEach(function(item) {
+              var cleanID = item.capo.replace(/[^a-zA-Z0-9]/g, '');
+              var safeName = item.capo.replace(/'/g, "\\'");
+              
+              contenitore.innerHTML += `
+                <div class="riga-capo-selezionabile" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee;">
+                <span style="flex: 1; font-size: 0.9em;">${item.capo} (€ ${item.prezzo.toFixed(2)})</span>
+                <div class="controlli-qty" style="display: flex; gap: 10px; align-items: center;">
+                  <button class="btn-qty" onclick="modificaQuantita('${safeName}', ${item.prezzo}, -1)">-</button>
+                  <span id="qty-${cleanID}" style="font-weight:bold; min-width:20px; text-align:center;">0</span>
+                  <button class="btn-qty" onclick="modificaQuantita('${safeName}', ${item.prezzo}, 1)">+</button>
+                </div>
+              </div>`;
+            });
+          }
+          var servSel = document.getElementById('lav-servizio');
+          if(servSel) {
+             servSel.innerHTML = "";
+             config.servizi_lavanderia.forEach(function(s) { servSel.add(new Option(s, s)); });
+          }
+
+        }).getDatiInizialiTotali();
+      };
+
+      
+      function vaiAllaHome() {
+        // 1. Forza la pagina principale a tornare in cima (coprendo vari browser)
+        window.scrollTo(0, 0);
+        document.body.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
+
+        // 2. Forza tutti i riquadri interni (form e liste) a riavvolgere la loro barra di scorrimento
+        document.querySelectorAll('.form-lato, .lista-lato').forEach(function(el) {
+            el.scrollTop = 0;
+        });
+
+        // 3. Esegue le normali operazioni di pulizia e cambio schermata
+        resetTuttiICampi();
+        document.getElementById('menu-principale').style.display = 'flex';
+        const ids = ['modulo-edicola', 'modulo-lavanderia', 'modulo-oggetti_dimenticati', 'modulo-palestra', 'modulo-ristorante', 'modulo-cassa'];
+        ids.forEach(id => {
+          let el = document.getElementById(id);
+          if(el) el.style.display = 'none';
+        });
+      }
+
+
+      // Funzioni di Apertura Moduli
+      function apriEdicola() { mostraModulo('modulo-edicola'); if(typeof caricaUltimeRegistrazioniEdicola === 'function') caricaUltimeRegistrazioniEdicola(); }
+      function apriLavanderia() { mostraModulo('modulo-lavanderia'); aggiornaListaLavanderia(); }
+
+      function apriOggettiDimenticati() { 
+          mostraModulo('modulo-oggetti_dimenticati'); 
+          // Un piccolo ritardo per assicurare che il modulo sia visibile prima di caricare
+          setTimeout(function() {
+              if(window.caricaOggettiDimenticati) {
+                  caricaOggettiDimenticati();
+              } else {
+                  console.log("Attenzione: funzione oggetti non trovata");
+              }
+          }, 50);
+      }
+
+      function apriPalestra() { mostraModulo('modulo-palestra'); }
+      function apriRistorante() { mostraModulo('modulo-ristorante'); }
+      function apriCassa() { mostraModulo('modulo-cassa'); }
+
+      function mostraModulo(id) {
+        document.getElementById('menu-principale').style.display = 'none';
+        var el = document.getElementById(id);
+        if(el) el.style.display = 'block';
+      }
+
+      // Utility Reset Universale
+      function resetTuttiICampi() {
+        // Lavanderia
+        if(document.getElementById('lav-camera')) {
+          document.getElementById('lav-camera').value = "";
+          document.getElementById('lav-ospite').value = "";
+          document.getElementById('lav-prezzo-passivo').value = "";
+          document.getElementById('display-totale-lav').innerText = "0.00";
+          carrelloLavanderia.forEach(i => {
+             var cleanID = "qty-" + i.capo.replace(/[^a-zA-Z0-9]/g, '');
+             var el = document.getElementById(cleanID);
+             if(el) el.innerText = "0";
+          });
+          carrelloLavanderia = [];
+          document.getElementById('riepilogo-capi-lav').innerHTML = "";
+        }
+
+        // Edicola (Fix Reset Prezzo)
+        if(document.getElementById('prezzo-edicola')) {
+          var inputPrezzo = document.getElementById('prezzo-edicola');
+          inputPrezzo.value = ""; 
+          inputPrezzo.disabled = false;
+          inputPrezzo.style.backgroundColor = "#fff";
+          
+          document.getElementById('extra-edicola').value = "";
+          document.getElementById('operatore-edicola').selectedIndex = 0;
+          document.getElementById('stato-edicola').value = "Aperta";
+        }
+        
+        // Altri Moduli
+        if(typeof pulisciCampiRistorante === "function") pulisciCampiRistorante();
+        if(typeof pulisciCampiPalestra === "function") pulisciCampiPalestra();
+        if(typeof pulisciCampiOggetti === "function") pulisciCampiOggetti();
+      }
+
+      function setFeedbackPulsante(btn, stato, messaggio) {
+        if (!btn) return;
+        if (!btn.dataset.originalText) btn.dataset.originalText = btn.innerHTML;
+        switch (stato) {
+          case 'loading': btn.disabled = true; btn.innerHTML = "⏳ " + (messaggio || "Attendi..."); btn.style.backgroundColor = "#ffc107"; btn.style.color = "#000"; break;
+          case 'success': btn.innerHTML = "✅ " + (messaggio || "Fatto!"); btn.style.backgroundColor = "#28a745"; btn.style.color = "#fff"; setTimeout(() => setFeedbackPulsante(btn, 'reset'), 2500); break;
+          case 'error': btn.innerHTML = "❌ " + (messaggio || "Errore"); btn.style.backgroundColor = "#dc3545"; btn.style.color = "#fff"; btn.disabled = false; setTimeout(() => setFeedbackPulsante(btn, 'reset'), 3000); break;
+          case 'reset': btn.disabled = false; btn.innerHTML = btn.dataset.originalText; btn.style.backgroundColor = ""; btn.style.color = ""; break;
+        }
+      }
+
+      function aggiornaOrologio() {
+        const ora = new Date();
+        document.getElementById('clock-display').innerText = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      }
+
+
+      // =================================================================================================
+      // --- 2. MODULO EDICOLA ---
+      // =================================================================================================
+
+      function inviaEdicola() {
+        var btn = document.getElementById('btn-salva-edicola');
+        var stato = document.getElementById('stato-edicola').value;
+        var prezzo = document.getElementById('prezzo-edicola').value;
+        var op = document.getElementById('operatore-edicola').value;
+        var noteExtra = document.getElementById('extra-edicola').value;
+        
+        // Validazione Rigida (No zero se aperta)
+        if (stato === "Aperta") {
+            if (!prezzo || parseFloat(prezzo) <= 0) {
+                alert("⛔ ERRORE: L'importo deve essere maggiore di zero.\nSe non sono arrivati giornali, imposta lo stato su 'Chiusa per turno'.");
+                return;
+            }
+        }
+        if (!op) { alert("⚠️ Seleziona l'operatore."); return; }
+
+        setFeedbackPulsante(btn, 'loading', 'Controllo...');
+        
+        var infoTestate = document.getElementById('info-testate');
+        var notaFinale = "";
+        
+        if (stato === "Chiusa") {
+            notaFinale = "CHIUSA";
+        } else {
+            notaFinale = infoTestate ? infoTestate.innerText.replace("Testate previste: ", "") : "Quotidiani";
+            if(noteExtra) notaFinale += " + " + noteExtra;
+        }
+
+        var dati = { stato: stato, prezzo: prezzo, operatore: op, note: notaFinale };
+
+        google.script.run
+          .withSuccessHandler(function(res) {
+             if (res.status === "DUPLICATE") {
+                 setFeedbackPulsante(btn, 'error', 'Già Presente');
+                 alert("⛔ " + res.msg);
+             } else {
+                 setFeedbackPulsante(btn, 'success', 'Salvato!');
+                 if(document.getElementById('prezzo-edicola')) document.getElementById('prezzo-edicola').value = "";
+                 if(document.getElementById('extra-edicola')) document.getElementById('extra-edicola').value = "";
+                 caricaUltimeRegistrazioniEdicola();
+             }
+          })
+          .withFailureHandler(function(err) {
+             setFeedbackPulsante(btn, 'error', 'Errore');
+             alert("Errore Tecnico: " + err);
+          })
+          .registraEdicola(dati);
+      }
+
+      function caricaUltimeRegistrazioniEdicola() {
+        var area = document.getElementById('lista-edicola'); 
+        if(!area) area = document.getElementById('contenuto-recente-edicola');
+        
+        area.innerHTML = "<div style='text-align:center; padding:20px; color:#666;'>⏳ Lettura Edicola...</div>";
+
+        google.script.run
+          .withSuccessHandler(function(res) {
+             // Totale Mese
+             var totElem = document.getElementById('totale-edicola');
+             if(!totElem) totElem = document.getElementById('totale-header');
+             if(totElem) totElem.innerText = "€ " + res.totale;
+
+             // Lista
+             area.innerHTML = "";
+             if (res.lista.length === 0) {
+               area.innerHTML = "<div style='text-align:center; padding:20px; color:#999;'>Nessuna vendita registrata.</div>";
+               return;
+             }
+
+             res.lista.forEach(function(r) {
+               var isChiusa = (r.stato === "Chiusa");
+               var prezzoF = parseFloat(r.prezzo).toFixed(2).replace(".", ",");
+               var colorePrezzo = isChiusa ? "#c62828" : "#2e7d32";
+               var statoDisplay = isChiusa ? "⛔ CHIUSO" : "€ " + prezzoF;
+               var htmlNote = !isChiusa ? `<i style="margin-left:10px; color:#666;">${r.note || ''}</i>` : "";
+
+               area.innerHTML += `
+               <div style="padding:12px 0; border-bottom:1px solid #eee; background:#fff; position:relative;">
+                  <span style="position:absolute; top:5px; right:0; color:red; font-weight:bold; cursor:pointer; font-size:1.1em; padding:2px 5px;" 
+                        onclick="eliminaEdicola(${r.rigaIndex})" title="Elimina">✖</span>
+                  <div style="font-weight:bold; color:#003366; margin-right:30px;">${r.data}</div>
+                  <div style="text-align:right; margin-top:5px; margin-bottom:5px;">
+                      <span style="color:${colorePrezzo}; font-weight:bold; font-size:1.1em;">${statoDisplay}</span>
+                  </div>
+                  <div style="font-size:0.9em; color:#444;">👤 ${r.operatore} ${htmlNote}</div>
+               </div>`;
+             });
+          })
+          .getUltimeRegistrazioniEdicola();
+      }
+
+      function eliminaEdicola(idx) {
+        if(confirm("Eliminare questa riga?")) {
+           google.script.run.withSuccessHandler(caricaUltimeRegistrazioniEdicola).eliminaRigaEdicola(idx);
+        }
+      }
+      
+      function gestisciStatoEdicola() {
+         var stato = document.getElementById('stato-edicola').value;
+         var inputPrezzo = document.getElementById('prezzo-edicola');
+         if(stato === "Chiusa") {
+            inputPrezzo.value = "0.00"; inputPrezzo.disabled = true; inputPrezzo.style.backgroundColor = "#eee";
+         } else {
+            inputPrezzo.disabled = false; inputPrezzo.style.backgroundColor = "#fff";
+         }
+      }
+      
+      // Email e Stampe Edicola
+      function inviaEmailIstanteEdicola() { if(!confirm("Inviare Report Mensile Edicola?")) return; google.script.run.inviaEmailIstanteEdicola(); alert("Richiesta invio effettuata."); }
+      
+      // Stampa Scontrino Giornaliero Edicola (NON Mensile)
+      function stampaScontrinoEdicola() { 
+         const btn = event.currentTarget; setFeedbackPulsante(btn, 'loading', 'PDF...');
+         google.script.run.withSuccessHandler(function(res) {
+            setFeedbackPulsante(btn, 'reset'); res.lista.reverse();
+            var w = window.open('', '', 'height=600,width=800');
+            var tot = parseFloat(res.totale.toString().replace(",", ".")).toFixed(2).replace(".", ",");
+            var rows = res.lista.map(r => `<tr><td>${r.data}</td><td>${r.note}</td><td>${r.operatore}</td><td>€ ${r.prezzo}</td></tr>`).join("");
+            w.document.write(`<html><body><h3>Riepilogo Edicola</h3><table border="1" width="100%">${rows}</table><h4>Totale: € ${tot}</h4><script>window.print();window.close()<\/script></body></html>`);
+            w.document.close();
+         }).getUltimeRegistrazioniEdicola();
+      }
+
+
+      // =================================================================================================
+      // --- 3. MODULO LAVANDERIA ---
+      // =================================================================================================
+
+      function modificaQuantita(nome, prezzo, delta) {
+        var cleanID = "qty-" + nome.replace(/[^a-zA-Z0-9]/g, '');
+        var span = document.getElementById(cleanID);
+        var item = carrelloLavanderia.find(i => i.capo === nome);
+        if (item) {
+          item.quantita += delta;
+          if (item.quantita <= 0) { 
+             carrelloLavanderia = carrelloLavanderia.filter(i => i.capo !== nome); 
+             if(span) span.innerText = "0"; 
+          } else { if(span) span.innerText = item.quantita; }
+        } else if (delta > 0) {
+          carrelloLavanderia.push({ capo: nome, prezzo: prezzo, quantita: 1 });
+          if(span) span.innerText = "1";
+        }
+        renderingCarrello();
+      }
+
+      function renderingCarrello() {
+        var div = document.getElementById('riepilogo-capi-lav');
+        var totale = 0; var html = "";
+        carrelloLavanderia.forEach(i => {
+          var sub = i.quantita * i.prezzo;
+          totale += sub;
+          html += `<div>${i.quantita}x ${i.capo} (€ ${sub.toFixed(2)})</div>`;
+        });
+        div.innerHTML = html || "<span style='color:#999'>Nessun capo selezionato</span>";
+        document.getElementById('display-totale-lav').innerText = totale.toFixed(2);
+      }
+
+      function inviaLavanderia() {
+        var cam = document.getElementById('lav-camera').value;
+        var osp = document.getElementById('lav-ospite').value;
+        
+        if (!cam || !osp || carrelloLavanderia.length === 0) { 
+          alert("⚠️ Dati incompleti! Inserisci Camera, Ospite e almeno un capo."); return; 
+        }
+        
+        var btn = document.getElementById('btn-salva-lav');
+        setFeedbackPulsante(btn, 'loading', 'Registrazione...');
+
+        var dett = carrelloLavanderia.map(i => i.quantita + " " + i.capo).join(", ");
+        var tot = document.getElementById('display-totale-lav').innerText;
+        
+        google.script.run
+          .withSuccessHandler(function(msg) {
+            setFeedbackPulsante(btn, 'success', 'Registrato!');
+            resetTuttiICampi();
+            aggiornaListaLavanderia();
+          })
+          .withFailureHandler(function(err) {
+            setFeedbackPulsante(btn, 'error', 'Errore'); alert("Errore Lavanderia: " + err);
+          })
+          .registraLavanderia({ 
+             camera: cam, ospite: osp, capo: dett, servizio: document.getElementById('lav-servizio').value, 
+             prezzoHotel: tot, prezzoPassivo: document.getElementById('lav-prezzo-passivo').value 
+          });
+      }
+
+      function aggiornaListaLavanderia() {
+        var area = document.getElementById('lista-lavanderia');
+        if(!area) area = document.getElementById('lista-lav-storico');
+        area.innerHTML = "<div style='text-align:center; padding:20px;'>⏳ Caricamento...</div>";
+        
+        google.script.run.withSuccessHandler(function(lista) {
+          area.innerHTML = "";
+          if (!lista || lista.length === 0) {
+             area.innerHTML = "<div style='text-align:center; color:#999; margin-top:20px;'>Nessuna registrazione.</div>";
+             return;
+          }
+          lista.forEach(function(r) {
+            var pRaw = parseFloat(r.prezzoHotel); if(isNaN(pRaw)) pRaw = 0;
+            var prezzoFormattato = pRaw.toFixed(2).replace(".", ",");
+            var jsonDati = JSON.stringify(r).replace(/"/g, '&quot;');
+
+            area.innerHTML += `
+              <div style="padding:10px; border-bottom:1px solid #ddd; position:relative; cursor:pointer;" onclick="stampaRicevutaSingola(${jsonDati})">
+                  <span style="color:red; font-weight:bold; position:absolute; right:10px; font-size:1.2em;" title="Elimina" onclick="event.stopPropagation(); eliminaLavanderia(${r.rigaIndex})">&times;</span>
+                  <div style="font-weight:bold; color:#003366;">Cam. ${r.camera} - ${r.ospite}</div>
+                  <div style="font-size:0.9em; color:#555;">${r.dettaglio}</div>
+                  <div style="margin-top:4px;"><b style="color:var(--accent)">€ ${prezzoFormattato}</b> <small style="color:#888;">(${r.data})</small></div>
+              </div>`;
+          });
+        }).getUltimeRegistrazioniLavanderia();
+      }
+      
+      function eliminaLavanderia(idx) {
+        if(confirm("Eliminare questa registrazione?")) { google.script.run.withSuccessHandler(aggiornaListaLavanderia).eliminaRigaLavanderia(idx); }
+      }
+
+      // --- STAMPA REPORT MENSILE AMMINISTRAZIONE (Layout 15-02) ---
+      function stampaReportGeneraleLavanderia() {
+        const btn = event.currentTarget;
+        setFeedbackPulsante(btn, 'loading', 'PDF...');
+        
+        google.script.run.withSuccessHandler(function(lista) {
+          setFeedbackPulsante(btn, 'reset');
+          
+          var oggi = new Date();
+          var meseCorrente = oggi.getMonth() + 1; 
+          var annoCorrente = oggi.getFullYear();
+          var mesi = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+          var nomeMese = mesi[oggi.getMonth()];
+          
+          // Filtro Mese e Ordine Cronologico (1->31)
+          var listaFiltrata = lista.filter(r => {
+             var parti = r.data.split("/");
+             return parseInt(parti[1]) === meseCorrente && parseInt(parti[2]) === annoCorrente;
+          });
+          var listaCronologica = listaFiltrata.slice().reverse();
+
+          var totAttivo = 0; var totPassivo = 0; var righeHTML = "";
+
+          listaCronologica.forEach(function(r) {
+             var pAtt = parseFloat(r.prezzoHotel.toString().replace(",", "."));
+             var pPass = parseFloat(r.prezzoPassivo.toString().replace(",", "."));
+             if(isNaN(pAtt)) pAtt = 0; if(isNaN(pPass)) pPass = 0;
+             totAttivo += pAtt; totPassivo += pPass;
+             
+             righeHTML += `
+                 <tr>
+                   <td style="text-align:center;">${r.data}</td>
+                   <td style="text-align:center;">${r.camera}</td>
+                   <td>${r.ospite}</td>
+                   <td>${r.dettaglio}</td>
+                   <td style="text-align:right; color:#666;">€ ${pPass.toFixed(2).replace(".", ",")}</td>
+                   <td style="text-align:right; font-weight:bold;">€ ${pAtt.toFixed(2).replace(".", ",")}</td>
+                 </tr>`;
+          });
+          
+          var w = window.open('', '', 'height=800,width=1000');
+          w.document.write(`
+            <html><head><title>Report Lavanderia</title><style>
+                body { font-family: 'Segoe UI', sans-serif; padding: 40px; color: #000; }
+                .header { text-align: center; margin-bottom: 30px; }
+                .hotel-nome { font-size: 1.6em; font-weight: bold; color: #003366; }
+                .report-titolo { font-size: 1.2em; margin-top: 5px; color: #444; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+                th { text-align: left; border: 1px solid #000; padding: 8px; background: #eee; text-transform: uppercase; font-size: 0.85em; }
+                td { border: 1px solid #000; padding: 8px; vertical-align: middle; }
+                .box-totali { margin-top: 30px; display: flex; justify-content: flex-end; gap: 20px; }
+                .totale { font-size: 1.1em; font-weight: bold; padding: 10px; border: 1px solid #000; }
+              </style></head>
+            <body>
+              <div class="header"><div class="hotel-nome">HOTEL MINERVA AREZZO</div> <div class="report-titolo">Report Lavanderia ${nomeMese}</div></div>
+              <table><thead><tr><th width="10%">Data</th><th width="8%">Cam.</th><th width="20%">Ospite</th><th width="42%">Dettaglio Capi</th><th width="10%" style="text-align:right">Passivo</th><th width="10%" style="text-align:right">Attivo</th></tr></thead>
+              <tbody>${righeHTML || '<tr><td colspan="6" style="text-align:center; padding:20px;">Nessuna registrazione</td></tr>'}</tbody></table>
+              <div class="box-totali">
+                 <div class="totale" style="background:#fff0f0; color:#c62828;">COSTO PASSIVO: € ${totPassivo.toFixed(2).replace(".", ",")}</div>
+                 <div class="totale" style="background:#e8f5e9; color:#003366;">TOTALE HOTEL: € ${totAttivo.toFixed(2).replace(".", ",")}</div>
+              </div>
+              <script>window.onload = function() { window.print(); window.close(); };<\/script></body></html>`);
+          w.document.close();
+        }).getUltimeRegistrazioniLavanderia();
+      }
+
+      // --- STAMPA RICEVUTA SINGOLA (Layout Replica PDF) ---
+      function stampaRicevutaSingola(r) {
+        var w = window.open('', '', 'height=600,width=800');
+        var totaleGen = parseFloat(r.prezzoHotel.toString().replace(",", ".")).toFixed(2).replace(".", ",");
+        var dataBreve = r.data;
+        if(r.data.length === 10) dataBreve = r.data.substring(0,6) + r.data.substring(8,10); 
+
+        var listaCapiHTML = "";
+        var elementi = r.dettaglio.split(","); 
+        elementi.forEach(el => {
+            el = el.trim();
+            var match = el.match(/^(\d+)\s+(.+)$/); 
+            if(match) {
+                var qty = parseInt(match[1]);
+                var nome = match[2];
+                var costoRiga = 0;
+                var itemListino = listinoCapi.find(x => x.capo === nome);
+                if(itemListino) costoRiga = itemListino.prezzo * qty;
+                var costoF = costoRiga > 0 ? "€ " + costoRiga.toFixed(2).replace(".", ",") : "€ -";
+                listaCapiHTML += `<tr><td style="border:none; padding:2px 0;">${el}</td><td style="border:none; padding:2px 0; text-align:right;">${costoF}</td></tr>`;
+            } else {
+                listaCapiHTML += `<tr><td colspan="2" style="border:none;">${el}</td></tr>`;
+            }
+        });
+
+        w.document.write(`
+        <html><head><style>
+            body { font-family: 'Times New Roman', serif; padding: 40px; color: #000; }
+            .header { text-align: center; margin-bottom: 20px; font-weight: bold; font-size: 1.4em; color: #003366; }
+            .sub-header { text-align: center; margin-bottom: 30px; font-size: 1.1em; text-transform: uppercase; border-bottom: 1px solid #000; padding-bottom: 10px; }
+            .info-box { width: 100%; margin-bottom: 20px; font-size: 1.1em; } .info-box td { padding: 5px; }
+            .main-table { width: 100%; border-collapse: collapse; margin-top: 10px; border: 1px solid #000; }
+            .main-table th { text-align: left; border: 1px solid #000; padding: 8px; background: #eee; }
+            .main-table td { border: 1px solid #000; padding: 10px; vertical-align: top; }
+            .dettaglio-table { width: 100%; border-collapse: collapse; }
+            .totale-row { text-align: right; font-weight: bold; font-size: 1.2em; padding-top: 15px; }
+            .footer { margin-top: 40px; text-align: center; font-size: 0.9em; font-style: italic; }
+          </style></head>
+        <body>
+          <div class="header">HOTEL MINERVA AREZZO</div><div class="sub-header">Ricevuta Servizio Lavanderia</div>
+          <table class="info-box"><tr><td><b>Ospite:</b> ${r.ospite}</td><td style="text-align:right;"><b>Camera:</b> ${r.camera}</td></tr><tr><td colspan="2" style="text-align:right;"><b>Data:</b> ${dataBreve}</td></tr></table>
+          <table class="main-table"><thead><tr><th width="40%">Descrizione Servizio</th><th width="60%">Dettaglio Indumenti</th></tr></thead>
+            <tbody><tr><td>${r.servizio}</td><td><table class="dettaglio-table">${listaCapiHTML}</table><div class="totale-row">TOTALE ADDEBITO: € ${totaleGen}</div></td></tr></tbody></table>
+          <div class="footer"><p>Il costo del servizio sarà addebitato sul conto della camera.</p><p>Grazie per aver scelto i nostri servizi.</p></div>
+          <script>window.onload = function() { window.print(); window.close(); };<\/script></body></html>`);
+        w.document.close();
+      }
+      
+      // Email Lavanderia
+      function inviaEmailGeneraleLavanderia() { if(!confirm("Inviare Report Mensile Lavanderia?")) return; google.script.run.inviaEmailGeneraleLavanderia(); alert("Richiesta invio effettuata."); }
+
+
+      // =================================================================================================
+      // --- 4. ALTRI MODULI (Placeholder) ---
+      // =================================================================================================
+
+
+    </script>
+  </body>
+</html>
